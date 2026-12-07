@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>mis utilidades</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background: #f5f5f7;
+      margin: 0;
+      padding: 2rem 1rem;
+      color: #222;
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    a.card {
+      display: block;
+      background: white;
+      padding: 1.5rem;
+      border-radius: 12px;
+      text-decoration: none;
+      color: inherit;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      transition: transform 0.15s;
+    }
+    a.card:hover {
+      transform: translateY(-4px);
+    }
+    a.card h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.2rem;
+    }
+    a.card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: #666;
+    }
+  </style>
+</head>
+<body>
+  <h1>mis utilidades 😭</h1>
+
+  <div class="grid">
+    <a class="card" href="Clima.html">
+      <h2>Clima</h2>
+      <p>revisa el clima</p>
+    </a>
+    <a class="card" href="Fliclock.html">
+      <h2>Fliclock</h2>
+      <p>reloj de tarjetas</p>
+    </a>
+    <a class="card" href="FullscreenText.html">
+      <h2>Fullscreen Text</h2>
+      <p>texto a pantalla completa</p>
+    </a>
+    <a class="card" href="MapaSismos.html">
+      <h2>Mapa Sismos</h2>
+      <p>mapa de sismos</p>
+    </a>
+    <a class="card" href="Soundboard.html">
+      <h2>Soundboard</h2>
+      <p>tablero de sonidos</p>
+    </a>
+    <a class="card" href="GrassPet.html">
+      <h2>GrassPet</h2>
+      <p>mascota de pasto</p>
+    </a>
+  </div>
+</body>
+</html>
