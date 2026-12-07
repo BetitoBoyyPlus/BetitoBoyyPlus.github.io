@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clima</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+  :root { --bg:#000; --card:#262626; --txt:#fff; --muted:#b5b5b5; --font:'Plus Jakarta Sans'; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--bg); color: var(--txt); }
+  body {
+    font-family: var(--font), system-ui, -apple-system, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    padding: 14px 16px calc(28px + env(safe-area-inset-bottom));
+    display: flex; justify-content: center;
+  }
+  body.lock { overflow: hidden; }
+  button, input, select { font-family: inherit; }
+  #app { width: 100%; max-width: 480px; }
+  svg { display: block; }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .greet { font-size: clamp(22px, 6.4vw, 30px); font-weight: 700; line-height: 1.15; }
+  .gear { background: none; border: none; color: #fff; cursor: pointer; padding: 4px; flex: none; }
+  .gear svg { width: 38px; height: 38px; fill: #fff; }
+  .timeRow { display: flex; justify-content: space-between; align-items: center; margin-top: 2px; }
+  .clock { font-size: clamp(46px, 14vw, 66px); font-weight: 600; letter-spacing: -1px; line-height: 1.05; }
+  .date { font-size: clamp(17px, 5vw, 24px); font-weight: 500; text-align: right; }
+
+  .current { display: flex; align-items: center; gap: 12px; margin: 38px 0 28px; }
+  .current .bigIcon { width: clamp(110px, 31vw, 150px); height: clamp(110px, 31vw, 150px); flex: none; }
+  .current .bigIcon svg { width: 100%; height: 100%; }
+  .temp { font-size: clamp(46px, 14vw, 66px); font-weight: 800; line-height: 1; }
+  .cond { font-size: clamp(22px, 6.4vw, 32px); font-weight: 700; margin-top: 4px; line-height: 1.1; }
+  .loc { font-size: clamp(14px, 3.9vw, 18px); color: var(--muted); margin-top: 6px; font-weight: 500; }
+
+  .card { background: var(--card); border-radius: 36px; padding: 20px 22px 18px; }
+  .card h2 { font-size: clamp(26px, 7.4vw, 34px); font-weight: 700; margin-bottom: 8px; }
+  .row { display: flex; align-items: center; gap: 12px; padding: 5px 0; font-size: clamp(18px, 5.2vw, 24px); font-weight: 500; }
+  .row .ic { width: 40px; height: 40px; flex: none; }
+  .row .ic svg { width: 100%; height: 100%; }
+
+  .sec { text-align: center; color: var(--muted); font-size: clamp(19px, 5.4vw, 26px); font-weight: 500; margin: 30px 0 18px; }
+  .list { display: flex; flex-direction: column; gap: 6px; }
+  .item { display: flex; justify-content: space-between; align-items: center; min-height: 48px; }
+  .item .l { color: var(--muted); font-size: clamp(20px, 5.6vw, 27px); font-weight: 500; }
+  .item .r { display: flex; align-items: center; gap: 6px; font-size: clamp(20px, 5.6vw, 27px); font-weight: 600; white-space: nowrap; }
+  .item .r svg { width: 40px; height: 40px; flex: none; }
+  .hours .item .r { gap: 2px; }
+  .days .item .r { font-size: clamp(17px, 4.9vw, 24px); gap: 4px; }
+  .days .item .r svg { width: 38px; height: 38px; }
+
+  .status { text-align: center; color: var(--muted); padding: 60px 10px; font-size: 18px; }
+  .err { color: #ff6b6b; }
+
+  /* configuración */
+  .panel {
+    position: fixed; inset: 0; z-index: 20; background: #000; overflow-y: auto;
+    visibility: hidden; transform: translateY(-100%);
+    transition: transform .8s cubic-bezier(.16, 1, .3, 1), visibility 0s linear .8s;
+  }
+  .panel.open {
+    visibility: visible; transform: translateY(0);
+    transition: transform .8s cubic-bezier(.16, 1, .3, 1), visibility 0s;
+  }
+  .panelIn { max-width: 480px; min-height: 100%; margin: 0 auto; padding: 22px 18px calc(28px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; }
+  .panel h1 { font-size: clamp(34px, 9.5vw, 46px); font-weight: 700; margin-bottom: 26px; }
+  .srow { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+  .srow label { font-size: clamp(20px, 5.6vw, 26px); font-weight: 600; white-space: nowrap; }
+  .slabel { font-size: clamp(20px, 5.6vw, 26px); font-weight: 600; margin: 4px 0 14px; }
+  .pill {
+    flex: 1; min-width: 0; background: #404040; color: #fff; border: none; outline: none;
+    border-radius: 999px; padding: 11px 18px; font-size: clamp(17px, 4.8vw, 22px); font-weight: 600;
+    appearance: none; -webkit-appearance: none;
+  }
+  .pill::placeholder { color: #fff; opacity: 1; }
+  select.pill { cursor: pointer; text-overflow: ellipsis; }
+  .pill:focus { box-shadow: 0 0 0 2px #5cc8ff; }
+  .seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); background: #404040; border-radius: 999px; margin-bottom: 18px; }
+  .seg .thumb { position: absolute; top: 0; left: 0; width: 33.3333%; height: 100%; background: #808080; border-radius: 999px; transition: transform .35s cubic-bezier(.16, 1, .3, 1); }
+  .seg button { position: relative; z-index: 1; background: none; border: none; color: #fff; font-size: clamp(19px, 5.4vw, 25px); font-weight: 700; padding: 13px 0; cursor: pointer; }
+  .results { display: flex; flex-direction: column; gap: 6px; margin: -6px 0 18px; }
+  .res { background: #262626; border: 1px solid transparent; color: #fff; text-align: left; border-radius: 18px; padding: 11px 16px; font-size: 17px; font-weight: 600; cursor: pointer; }
+  .res small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; font-weight: 500; }
+  .res:hover { border-color: #5cc8ff; }
+  .note { color: var(--muted); font-size: 15px; padding: 4px 6px; }
+  .closeBtn { margin-top: auto; background: #404040; color: #fff; border: none; border-radius: 999px; padding: 26px 0; font-size: clamp(26px, 7.4vw, 34px); font-weight: 700; cursor: pointer; }
+  .closeBtn:active { background: #505050; }
+  .spacer { flex: 1; min-height: 30px; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="top">
+    <div class="greet" id="greet">Buenas tardes, Usuario</div>
+    <button class="gear" id="openSettings" aria-label="Configuración">
+      <svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>
+    </button>
+  </div>
+  <div class="timeRow">
+    <div class="clock" id="clock">--:--</div>
+    <div class="date" id="date">--</div>
+  </div>
+
+  <div id="content"><div class="status">Cargando clima…</div></div>
+</div>
+
+<div class="panel" id="panel" aria-hidden="true">
+  <div class="panelIn">
+    <h1>Configuración:</h1>
+
+    <div class="srow">
+      <label for="cityInput">Ciudad/Comuna:</label>
+      <input class="pill" type="text" id="cityInput" placeholder="Ninguna" autocomplete="off" spellcheck="false">
+    </div>
+    <div class="results" id="results"></div>
+
+    <div class="srow">
+      <label for="nameInput">Nombre de usuario:</label>
+      <input class="pill" type="text" id="nameInput" placeholder="Usuario" maxlength="30" autocomplete="off">
+    </div>
+
+    <div class="slabel">Unidades:</div>
+    <div class="seg" id="segWind"></div>
+    <div class="seg" id="segTemp"></div>
+
+    <div class="srow">
+      <label for="fontSelect">Tipografía:</label>
+      <select class="pill" id="fontSelect"></select>
+    </div>
+
+    <div class="spacer"></div>
+    <button class="closeBtn" id="closeBtn">Cerrar</button>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+
+/* ---------- storage (solo localStorage) ---------- */
+const KEY = 'clima_settings_v1';
+const DEFAULTS = {
+  name: 'Usuario',
+  city: { name: 'San Bernardo', admin1: 'Región Metropolitana', country: 'Chile', lat: -33.59, lon: -70.70 },
+  windUnit: 'kmh',
+  tempUnit: 'C',
+  font: 'Plus Jakarta Sans'
+};
+function loadSettings() {
+  const s = JSON.parse(JSON.stringify(DEFAULTS));
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) {
+      const o = JSON.parse(raw);
+      if (o.name) s.name = o.name;
+      if (o.city && typeof o.city.lat === 'number') s.city = o.city;
+      if (['kmh', 'mph', 'kt'].includes(o.windUnit)) s.windUnit = o.windUnit;
+      if (['C', 'F', 'K'].includes(o.tempUnit)) s.tempUnit = o.tempUnit;
+      if (o.font) s.font = o.font;
+    }
+  } catch (e) {}
+  return s;
+}
+function saveSettings() { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) {} }
+let settings = loadSettings();
+let lastData = null;
+
+/* ---------- tipografías (Google Fonts) ---------- */
+const FONTS = [
+  { n: 'Plus Jakarta Sans', w: 'wght@400;500;600;700;800' },
+  { n: 'Arimo', w: 'wght@400..700' },
+  { n: 'Caveat', w: 'wght@400..700' },
+  { n: 'Carlito', w: 'wght@400;700' },
+  { n: 'Coming Soon', w: '' },
+  { n: 'Comfortaa', w: 'wght@400..700' },
+  { n: 'Comic Neue', w: 'wght@400;700' },
+  { n: 'Comic Relief', w: 'wght@400;700' },
+  { n: 'IBM Plex Sans', w: 'wght@400;500;600;700' },
+  { n: 'Inter', w: 'wght@400..800' },
+  { n: 'Lato', w: 'wght@400;700' },
+  { n: 'Montserrat', w: 'wght@400..800' },
+  { n: 'Open Sans', w: 'wght@400..800' },
+  { n: 'Outfit', w: 'wght@400..800' },
+  { n: 'Patrick Hand', w: '' },
+  { n: 'Poppins', w: 'wght@400;500;600;700;800' },
+  { n: 'Roboto', w: 'wght@400;500;700' },
+  { n: 'Rubik', w: 'wght@400..800' },
+  { n: 'Space Grotesk', w: 'wght@400..700' },
+  { n: 'Tinos', w: 'wght@400;700' }
+];
+function applyFont(name) {
+  const f = FONTS.find(x => x.n === name) || FONTS[0];
+  let l = $('fontLink');
+  if (!l) { l = document.createElement('link'); l.id = 'fontLink'; l.rel = 'stylesheet'; document.head.appendChild(l); }
+  l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.n).replace(/%20/g, '+') + (f.w ? ':' + f.w : '') + '&display=swap';
+  document.documentElement.style.setProperty('--font', "'" + f.n + "'");
+}
+applyFont(settings.font);
+
+/* ---------- iconos (Material Symbols, SVG de Google Fonts) ---------- */
+const P = {
+  tonality: 'M16.2,42.43q-3.65-1.57-6.35-4.27T5.58,31.8T4,24t1.58-7.8T9.85,9.85T16.2,5.57T24,4t7.8,1.57t6.35,4.28t4.28,6.35T44,24t-1.57,7.8t-4.28,6.35T31.8,42.43T24,44t-7.8-1.58Zm6.3-1.47V7.05q-6.6,0.7-11.05,5.52T7,24t4.45,11.4T22.5,40.95Zm3,0q1.9-0.2 3.7-0.8t3.5-1.55H25.5v2.35Zm0-5.35H36.45q0.7-0.85 1.38-1.7t1.23-1.85H25.5V35.6Zm0-6.55H40.2q0.4-0.85 0.5-1.75t0.15-1.8H25.5v3.55Zm0-6.55H40.85q-0.05-0.9-0.15-1.8t-0.5-1.75H25.5V22.5Zm0-6.55H39.05q-0.5-1-1.2-1.85t-1.4-1.7H25.5v3.55Zm0-6.55h7.2Q31,8.45 29.2,7.82T25.5,7.05V9.4ZM22.5,24Z',
+  humidity: 'M30.78,34.77q0.72-0.73 0.72-1.77t-0.73-1.77T28.99,30.5t-1.77,0.73T26.5,33.01t0.73,1.77t1.77,0.73t1.77-0.73ZM18.9,35.2L31.2,22.9l-2.1-2.1L16.8,33.1l2.1,2.1Zm1.88-10.43q0.72-0.73 0.72-1.77t-0.73-1.77T18.99,20.5t-1.77,0.73T16.5,23.01t0.73,1.77t1.77,0.73t1.77-0.73ZM12.58,39.3Q8,34.6 8,27.6q0-5 3.98-10.88T24,4q8.05,6.85 12.02,12.72T40,27.6q0,7-4.57,11.7T24,44T12.58,39.3ZM33.3,37.17Q37,33.35 37,27.58q0-3.93-3.32-8.96T24,8q-6.35,5.6-9.67,10.63T11,27.58q0,5.77 3.7,9.59T24,41t9.3-3.83ZM24,24Z',
+  thermostat: 'M26.15,19V16h11.5v3H26.15Zm0-6V10h16v3h-16ZM8.35,39.29Q5.7,36.63 5.7,32.85q0-2.4 1.2-4.53t3.3-3.43V10.6q0-1.92 1.34-3.26T14.79,6t3.26,1.34T19.4,10.6V24.9q2.1,1.3 3.3,3.43t1.2,4.53q0,3.78-2.65,6.44T14.8,41.95T8.35,39.29ZM8.7,32.85H20.9q0-2-0.95-3.58T17.4,27l-1-0.45V10.6q0-0.68-0.46-1.14T14.8,9T13.66,9.46T13.2,10.6V26.55L12.2,27q-1.6,0.7-2.55,2.3T8.7,32.85Z',
+  air: 'M23.25,40q-2.7,0-4.27-1.4T17.4,34.35h3.4q0,1.3 0.57,1.98T23.25,37q1.35,0 1.93-0.6t0.57-2.05t-0.57-2.13t-1.93-0.68H4v-3H23.25q2.7,0 4.1,1.4t1.4,4.4q0,2.85-1.4,4.25T23.25,40ZM4,19.6v-3H31.4q1.85,0 2.7-0.87t0.85-2.93T34.1,9.88T31.4,9q-1.9,0-2.75,1.02T27.8,12.6h-3q0-2.9 1.75-4.75T31.4,6q3.05,0 4.8,1.77t1.75,5.02T36.2,17.83T31.4,19.6H4ZM37.6,36.1v-3q1.75,0 2.58-0.98T41,29.3q0-1.9-0.92-2.75T37.4,25.7H4v-3H37.4q3.1,0 4.85,1.75T44,29.3q0,3.2-1.65,5T37.6,36.1Z',
+  thunderstorm: 'M15,46l1.8-5H13l2.5-7h5l-2.15,5H22.5L17,46H15Zm13.5-2l1.4-4H26l2.15-6h5L31.4,38h4.1l-5,6h-2Zm-14-13q-4.34,0-7.42-3.08T4,20.51q0-3.96 2.83-7.06t7.03-3.4q1.6-2.8 4.22-4.42T24.02,4q4.53,0 7.6,2.88T35.4,14q3.95,0.2 6.28,2.67T44,22.48Q44,26 41.52,28.5T35.5,31h-21Zm0-3h21q2.31,0 3.9-1.63t1.6-3.9T39.4,18.6T35.5,17h-3V15.5q0-3.55-2.47-6.03T24.01,7q-2.57,0-4.69,1.38T16.2,12.1L15.8,13H14.4q-3.1,0.1-5.25,2.27T7,20.49Q7,23.6 9.2,25.8T14.5,28ZM24,17.5Z',
+  snow: 'M11.58,36.92Q11,36.34 11,35.49t0.58-1.42t1.42-0.58t1.42,0.58T15,35.51t-0.58,1.42T12.99,37.5t-1.42-0.58Zm6,6.5Q17,42.84 17,41.99t0.58-1.42T19.01,40t1.42,0.58T21,42.01t-0.58,1.42T18.99,44t-1.42-0.58Zm6-6.5Q23,36.34 23,35.49t0.58-1.42t1.42-0.58t1.42,0.58T27,35.51t-0.58,1.42T24.99,37.5t-1.42-0.58Zm12,0Q35,36.34 35,35.49t0.58-1.42t1.42-0.58t1.42,0.58T39,35.51t-0.58,1.42T36.99,37.5t-1.42-0.58Zm-6,6.5Q29,42.84 29,41.99t0.58-1.42T31.01,40t1.42,0.58T33,42.01t-0.58,1.42T30.99,44t-1.42-0.58ZM14.5,29q-4.34,0-7.42-3.08T4,18.51q0-3.96 2.83-7.06t7.03-3.4q1.6-2.8 4.22-4.42T24.02,2q4.53,0 7.6,2.88T35.4,12q3.95,0.2 6.28,2.67T44,20.48Q44,24 41.52,26.5T35.5,29h-21Zm0-3h21q2.31,0 3.9-1.63t1.6-3.9T39.4,16.6T35.5,15h-3V13.5q0-3.55-2.47-6.03T24.01,5q-2.57,0-4.69,1.38T16.2,10.1L15.8,11H14.4q-3.1,0.1-5.25,2.27T7,18.49Q7,21.6 9.2,23.8T14.5,26ZM24,20.5Z',
+  rainy: 'M27.9,43.85q-0.55,0.25-1.18,0.05t-0.88-0.75l-3.45-6.9q-0.25-0.55-0.07-1.17t0.72-0.88t1.18-0.05T25.1,34.9l3.45,6.9q0.25,0.55 0.07,1.18T27.9,43.85Zm12-0.05q-0.55,0.25-1.18,0.05T37.85,43.1L34.4,36.2q-0.25-0.55-0.07-1.18t0.73-0.88t1.17-0.05t0.88,0.75l3.45,6.9q0.25,0.55 0.07,1.17T39.9,43.8Zm-24,0q-0.55,0.25-1.17,0.08t-0.88-0.73l-3.45-6.9q-0.25-0.55-0.05-1.17T11.1,34.2t1.17-0.08t0.88,0.73L16.6,41.8q0.25,0.55 0.05,1.15T15.9,43.8ZM14.5,31q-4.35,0-7.43-3.08T4,20.5q0-3.95 2.83-7.05t7.03-3.4q1.6-2.8 4.22-4.42T24,4q4.55,0 7.63,2.88T35.4,14q3.95,0.2 6.28,2.67T44,22.5q0,3.5-2.47,6T35.5,31h-21Zm0-3h21q2.3,0 3.9-1.63T41,22.5q0-2.3-1.6-3.9T35.5,17h-3V15.5q0-3.55-2.47-6.03T24,7q-2.55,0-4.67,1.38T16.2,12.1L15.8,13H14.4q-3.1,0.1-5.25,2.27T7,20.5q0,3.1 2.2,5.3T14.5,28ZM24,17.5Z',
+  rainyHeavy: 'M16.65,37.35q-0.55,0.3-1.15,0.1T14.65,36.7l-12-24Q2.4,12.15 2.58,11.52T3.3,10.65t1.18-0.08T5.35,11.3l12,24q0.25,0.55 0.05,1.15t-0.75,0.9Zm9.35,0q-0.55,0.3-1.15,0.1T24,36.7l-12-24q-0.25-0.55-0.07-1.17t0.72-0.88t1.15-0.08t0.85,0.73l12.05,24q0.25,0.55 0.05,1.15T26,37.35Zm9.35-0.05q-0.55,0.3-1.15,0.1t-0.85-0.75l-12-24Q21.1,12.1 21.28,11.5T22,10.65t1.15-0.08T24,11.3l12.05,24q0.25,0.55 0.05,1.13T35.35,37.3Zm8.18,0.1q-0.63-0.2-0.88-0.75l-12-24Q30.4,12.1 30.6,11.5t0.75-0.85t1.15-0.08t0.85,0.73l12,24q0.25,0.55 0.08,1.18T44.7,37.35T43.53,37.4Z',
+  rainyLight: 'M9.65,23.35q-0.55,0.3-1.15,0.1T7.65,22.7l-5-10Q2.4,12.15 2.58,11.52T3.3,10.65t1.18-0.08T5.35,11.3l5,10q0.25,0.55 0.05,1.18T9.65,23.35Zm7,14q-0.55,0.3-1.13,0.07t-0.88-0.77l-4-8Q10.4,28.1 10.6,27.53t0.75-0.88q0.55-0.25 1.13-0.07t0.88,0.72l4,8q0.25,0.55 0.05,1.15t-0.75,0.9Zm4.1-10q-0.55,0.3-1.15,0.1T18.75,26.7l-7-14q-0.25-0.55-0.07-1.17t0.72-0.88t1.15-0.08t0.9,0.73l7,14q0.25,0.55 0.05,1.18t-0.75,0.88Zm4.35-10q-0.55,0.3-1.15,0.1t-0.9-0.75L21.1,12.65q-0.25-0.55-0.07-1.13t0.72-0.88q0.55-0.25 1.13-0.08t0.88,0.73l2,4q0.25,0.55 0.08,1.15t-0.73,0.9ZM25.13,37.4q-0.57-0.2-0.88-0.75l-2-4Q22,32.1 22.18,31.53t0.73-0.88q0.55-0.25 1.15-0.05t0.9,0.75l2,3.95Q27.2,35.85 27,36.42T26.25,37.3t-1.13,0.1ZM35.6,37.3q-0.55,0.3-1.15,0.1t-0.9-0.75l-7-14Q26.3,22.1 26.5,21.53t0.75-0.88q0.55-0.25 1.13-0.07t0.88,0.72l7,14q0.25,0.55 0.08,1.13T35.6,37.3Zm3.05-11.95q-0.55,0.3-1.13,0.07t-0.88-0.77l-6-12q-0.25-0.55-0.07-1.13t0.72-0.88q0.55-0.25 1.15-0.08t0.9,0.73l6,12q0.25,0.55 0.05,1.18t-0.75,0.88Zm6,12q-0.55,0.3-1.13,0.07t-0.88-0.77l-3-6q-0.25-0.55-0.08-1.13t0.73-0.88q0.55-0.25 1.15-0.07t0.9,0.73l3,6q0.25,0.55 0.05,1.18t-0.75,0.88Z',
+  foggy: 'M36,37.75q-0.7,0-1.23-0.52T34.25,36t0.52-1.23T36,34.25t1.23,0.52T37.75,36t-0.52,1.23T36,37.75ZM14,44q-0.7,0-1.22-0.52t-0.53-1.23t0.53-1.23T14,40.5t1.23,0.52t0.52,1.23t-0.52,1.23T14,44Zm-2-6.25q-0.7,0-1.22-0.52T10.25,36t0.53-1.23T12,34.25H30q0.7,0 1.23,0.52T31.75,36t-0.52,1.23T30,37.75H12ZM20,44q-0.7,0-1.22-0.52t-0.53-1.23t0.53-1.23T20,40.5H34q0.7,0 1.23,0.52t0.52,1.23t-0.52,1.23T34,44H20ZM14.5,31q-4.34,0-7.42-3.08T4,20.51q0-3.96 2.83-7.06t7.03-3.4q1.6-2.8 4.22-4.42T24.02,4q4.53,0 7.6,2.88T35.4,14q3.95,0.2 6.28,2.67T44,22.48Q44,26 41.52,28.5T35.5,31h-21Zm0-3h21q2.31,0 3.9-1.63t1.6-3.9T39.4,18.6T35.5,17h-3V15.5q0-3.55-2.47-6.03T24.01,7q-2.57,0-4.69,1.38T16.2,12.1L15.8,13H14.4q-3.1,0.1-5.25,2.27T7,20.49Q7,23.6 9.2,25.8T14.5,28ZM24,17.5Z',
+  cloud: 'M12.55,40q-4.4,0-7.48-3.08T2,29.45q0-3.9 2.5-6.85t6.35-3.55q1-4.85 4.7-7.92T24.1,8.05q5.6,0 9.45,4.08T37.4,21.9v1.2Q41,23 43.5,25.42T46,31.55Q46,35 43.5,37.5T37.55,40h-25Zm0-3h25q2.25,0 3.85-1.6T43,31.55T41.4,27.7t-3.85-1.6H34.4V21.9q0-4.55-3.05-7.7T23.9,11.05T16.43,14.2t-3.07,7.7H12.4q-3.1,0-5.25,2.18T5,29.45Q5,32.6 7.2,34.8T12.55,37ZM24,24Z',
+  partlyNight: 'M25.9,24Zm0.3,20H20.4q0,0 0.6-0.48t1.33-1.02t1.32-1.02T24.25,41H26.3q4.85,0 9.03-2.9t6.58-7.2q-4.5-0.4-8.65-2.07T25.93,24T21.1,16.72T19.05,8.15q-4.4,2.4-7.23,6.52T9,23.8q0,0.25 0,0.58t0.05,0.57q0,0-0.45,0.19t-1,0.39t-1,0.39T6.15,26.1q-0.1-0.65-0.13-1.2T6,23.8q0-7.3 4.65-12.88T22.5,4q-0.9,4.9 0.55,9.63t5,8.29t8.28,5.01T46,27.48q-1.3,7.21-6.9,11.87T26.2,44ZM12,41h9q1.67,0 2.83-1.16T25,37.01t-1.14-2.84T21.1,33H19.15L18.4,31.25q-0.85-1.95-2.58-3.1T12,27q-2.85,0-4.93,2.05T5,34q0,2.92 2.04,4.96T12,41Zm0,3q-4.15,0-7.07-2.92T2,34t2.93-7.08T12,24q3,0 5.48,1.63T21.15,30Q24,30.1 26,32.13T28,37q0,2.9-2.05,4.95T21,44H12Z',
+  partlyDay: 'M22.5,9.5V2h3V9.5h-3Zm12.8,5.3l-2.1-2.15l5.3-5.3L40.6,9.5l-5.3,5.3Zm3.2,10.7v-3H46v3H38.5Zm0.05,15.1l-5.3-5.3l2.15-2.15l5.3,5.3L38.55,40.6ZM12.7,14.8L7.4,9.5L9.5,7.4l5.3,5.3l-2.1,2.1ZM12,39h9q1.67,0 2.83-1.16T25,35.01t-1.14-2.86t-2.81-1.2h-2.2l-0.9-2.05q-0.76-1.79-2.38-2.84T12,25q-2.92,0-4.96,2.04T5,31.99t2.04,4.96T12,39Zm0,3q-4.15,0-7.07-2.92T2,32t2.93-7.08T12,22q2.89,0 5.27,1.63t3.53,4.32q3.01,0 5.05,2.18t2.05,5.22q-0.25,2.8-2.2,4.73T21,42H12Zm15.9-6.65q-0.15-0.77-0.3-1.5t-0.3-1.5q2.6-1 4.15-3.28T33,24.01q0-3.76-2.63-6.38T24,15q-3.36,0-5.88,2.13t-2.97,5.42q-0.8-0.15-1.57-0.27T12,22q0.7-4.4 4.13-7.2T24,12q5,0 8.5,3.5T36,24.02Q36,27.9 33.78,31T27.9,35.35ZM24.05,24Z',
+  moon: 'M30.7,14.6L25.4,9.3L30.7,4L36,9.3l-5.3,5.3Zm10,6l-3.3-3.3L40.7,14L44,17.3l-3.3,3.3ZM24.15,44q-4.2,0-7.88-1.6t-6.4-4.32t-4.32-6.4T3.95,23.8q0-7.3 4.65-12.88T20.45,4Q19.55,8.9 21,13.63t5,8.29t8.27,5.01t9.68,0.55q-1.3,7.21-6.9,11.87T24.15,44Zm0-3q5,0 9.1-2.85t6.6-7.25q-4.5-0.4-8.65-2.07T23.88,24t-4.82-7.28T17,8.15q-4.4,2.4-7.23,6.52T6.95,23.8q0,7.17 5.02,12.18T24.15,41Zm-0.3-17Z',
+  sunny: 'M22.5,9.5V2h3V9.5h-3Zm12.8,5.3l-2.1-2.1l5.3-5.35L40.6,9.5l-5.3,5.3Zm3.2,10.7v-3H46v3H38.5ZM22.5,46V38.5h3V46h-3ZM12.65,14.75L7.4,9.5L9.5,7.4l5.3,5.3l-2.15,2.05ZM38.55,40.6L33.2,35.3l2.05-2.05l5.4,5.2l-2.1,2.15ZM2,25.5v-3H9.5v3H2ZM9.55,40.6L7.4,38.5l5.25-5.25l1.1,1l1.1,1.05l-5.3,5.3Zm5.95-8.1Q12,29 12,24t3.5-8.5T24,12t8.5,3.5T36,24t-3.5,8.5T24,36t-8.5-3.5Zm14.88-2.13Q33,27.75 33,24t-2.63-6.38T24,15t-6.38,2.63T15,24t2.63,6.38T24,33t6.38-2.63ZM24,24Z'
+};
+const WX_COLOR = { sunny:'#EAC452', partlyDay:'#F9DB78', partlyNight:'#7CA7D8', cloud:'#FFFFFF', foggy:'#D9D9D9', rainyLight:'#CCDAF5', rainy:'#789DE5', rainyHeavy:'#0000F5', snow:'#F3F3F3', thunderstorm:'#FFFF55', moon:'#5084C1' };
+
+function svg(path, color) {
+  return '<svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" fill="' + color + '"><path d="' + path + '"/></svg>';
+}
+function wxIcon(key) { return svg(P[key], WX_COLOR[key]); }
+
+/* ---------- códigos de clima Open-Meteo ---------- */
+function wxInfo(code, isDay) {
+  const day = isDay !== 0;
+  if (code === 0 || code === 1) { const t = code === 0 ? 'Despejado' : 'Mayormente despejado'; return day ? { k:'sunny', t } : { k:'moon', t }; }
+  if (code === 2) return { k: day ? 'partlyDay' : 'partlyNight', t: 'Parcialmente nublado' };
+  if (code === 3) return { k:'cloud', t:'Nublado' };
+  if (code === 45 || code === 48) return { k:'foggy', t:'Niebla' };
+  if (code >= 51 && code <= 57) return { k:'rainyLight', t:'Llovizna' };
+  if (code === 61) return { k:'rainyLight', t:'Lluvia ligera' };
+  if (code === 63) return { k:'rainy', t:'Lluvia' };
+  if (code === 65) return { k:'rainyHeavy', t:'Lluvia fuerte' };
+  if (code >= 66 && code <= 69) return { k:'rainy', t:'Lluvia helada' };
+  if (code >= 71 && code <= 77) return { k:'snow', t:'Nieve' };
+  if (code === 80 || code === 81) return { k:'rainy', t:'Chubascos' };
+  if (code === 82) return { k:'rainyHeavy', t:'Chubascos fuertes' };
+  if (code === 85 || code === 86) return { k:'snow', t:'Nevazón' };
+  if (code >= 95) return { k:'thunderstorm', t:'Tormenta eléctrica' };
+  return { k:'cloud', t:'Nublado' };
+}
+
+/* ---------- escalas de color (siempre sobre °C y km/h) ---------- */
+function tempColor(t) {
+  t = Math.round(t);
+  if (t <= 10) return '#5CC8FF';
+  if (t <= 20) return '#34D058';
+  if (t <= 30) return '#FFD60A';
+  if (t <= 35) return '#FFB300';
+  if (t <= 40) return '#FF8C00';
+  if (t <= 45) return '#FF5A1F';
+  if (t <= 50) return '#FF1E1E';
+  return '#A30000';
+}
+function humColor(h) {
+  h = Math.round(h);
+  if (h <= 30) return '#FFFFFF';
+  if (h <= 45) return '#5CC8FF';
+  if (h <= 60) return '#34D058';
+  if (h <= 70) return '#C6F21F';
+  if (h <= 80) return '#FFD60A';
+  if (h <= 90) return '#FF8C00';
+  return '#FF2D2D';
+}
+function uvInfo(u) {
+  u = Math.round(u);
+  if (u <= 2) return { c:'#34D058', t:'Bajo' };
+  if (u <= 5) return { c:'#FFD60A', t:'Moderado' };
+  if (u <= 7) return { c:'#FF8C00', t:'Alto' };
+  if (u <= 10) return { c:'#FF2D2D', t:'Muy alto' };
+  return { c:'#C9A0FF', t:'Extremo' };
+}
+function windColor(kmh) {
+  const f = Math.max(0, Math.min(1, kmh / 100));
+  const a = [0, 176, 255], b = [255, 0, 0];
+  return 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * f)).join(',') + ')';
+}
+const DIRS = ['N','NE','E','SE','S','SO','O','NO'];
+function windDir(deg) { return DIRS[Math.round(deg / 45) % 8]; }
+
+/* ---------- conversión de unidades ---------- */
+function tOut(c) {
+  if (settings.tempUnit === 'F') return Math.round(c * 9 / 5 + 32);
+  if (settings.tempUnit === 'K') return Math.round(c + 273.15);
+  return Math.round(c);
+}
+function tTxt(c) { return tOut(c) + '°' + settings.tempUnit; }
+function wTxt(kmh) {
+  if (settings.windUnit === 'mph') return Math.round(kmh * 0.621371) + ' mph';
+  if (settings.windUnit === 'kt') return Math.round(kmh * 0.539957) + ' kt';
+  return Math.round(kmh) + ' km/h';
+}
+
+/* ---------- reloj y fecha ---------- */
+const DAYS_SHORT = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const DAYS_FULL = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const pad = n => String(n).padStart(2, '0');
+function tickClock() {
+  const d = new Date();
+  $('clock').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes());
+  $('date').textContent = DAYS_SHORT[d.getDay()] + ', ' + d.getDate() + '/' + (d.getMonth() + 1) + '/' + d.getFullYear();
+  const h = d.getHours();
+  const g = h >= 5 && h < 12 ? 'Buenos días' : (h >= 12 && h < 20 ? 'Buenas tardes' : 'Buenas noches');
+  $('greet').textContent = g + ', ' + settings.name;
+}
+setInterval(tickClock, 5000);
+tickClock();
+
+/* ---------- datos ---------- */
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function loadWeather() {
+  const c = settings.city;
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + c.lat + '&longitude=' + c.lon +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,wind_speed_10m,wind_direction_10m' +
+    '&hourly=temperature_2m,weather_code,is_day,uv_index' +
+    '&daily=weather_code,temperature_2m_max,temperature_2m_min' +
+    '&timezone=auto&forecast_days=8&wind_speed_unit=kmh&temperature_unit=celsius';
+  try {
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    lastData = await r.json();
+    render(lastData);
+  } catch (e) {
+    if (!lastData) $('content').innerHTML = '<div class="status err">No pude cargar el clima 😭<br><small>' + esc(e.message) + '</small></div>';
+  }
+}
+
+function render(d) {
+  const cur = d.current, hr = d.hourly, dy = d.daily;
+  const info = wxInfo(cur.weather_code, cur.is_day);
+  const tc = tempColor(cur.temperature_2m);
+
+  const curHour = cur.time.slice(0, 13);
+  let hi = hr.time.findIndex(t => t.slice(0, 13) === curHour);
+  if (hi < 0) hi = 0;
+  const uvVal = hr.uv_index[hi] != null ? hr.uv_index[hi] : 0;
+  const uv = uvInfo(uvVal);
+
+  const HOURS = 5;
+  let hours = '';
+  for (let i = hi + 1, n = 0; i < hr.time.length && n < HOURS; i++, n++) {
+    const w = wxInfo(hr.weather_code[i], hr.is_day[i]);
+    hours += '<div class="item"><span class="l">' + hr.time[i].slice(11, 16) + '</span>' +
+      '<span class="r">' + wxIcon(w.k) + '<span>' + tTxt(hr.temperature_2m[i]) + '</span></span></div>';
+  }
+
+  let days = '';
+  for (let i = 1; i < dy.time.length && i <= 7; i++) {
+    const p = dy.time[i].split('-').map(Number);
+    const name = DAYS_FULL[new Date(p[0], p[1] - 1, p[2]).getDay()];
+    const w = wxInfo(dy.weather_code[i], 1);
+    days += '<div class="item"><span class="l">' + name + '</span>' +
+      '<span class="r">' + wxIcon(w.k) + '<span>↓' + tTxt(dy.temperature_2m_min[i]) + ' – ' + tTxt(dy.temperature_2m_max[i]) + '↑</span></span></div>';
+  }
+
+  $('content').innerHTML =
+    '<div class="current">' +
+      '<div class="bigIcon">' + wxIcon(info.k) + '</div>' +
+      '<div><div class="temp" style="color:' + tc + '">' + tTxt(cur.temperature_2m) + '</div>' +
+      '<div class="cond" style="color:' + tc + '">' + info.t + '</div>' +
+      '<div class="loc">' + esc(settings.city.name) + (settings.city.country ? ', ' + esc(settings.city.country) : '') + '</div></div>' +
+    '</div>' +
+    '<div class="card"><h2>Resumen:</h2>' +
+      '<div class="row"><span class="ic">' + svg(P.tonality, uv.c) + '</span><span>Índice UV: ' + Math.round(uvVal) + ' (' + uv.t + ')</span></div>' +
+      '<div class="row"><span class="ic">' + svg(P.air, windColor(cur.wind_speed_10m)) + '</span><span>Velocidad del aire: ' + windDir(cur.wind_direction_10m) + ', ' + wTxt(cur.wind_speed_10m) + '</span></div>' +
+      '<div class="row"><span class="ic">' + svg(P.humidity, humColor(cur.relative_humidity_2m)) + '</span><span>Humedad: ' + Math.round(cur.relative_humidity_2m) + '%</span></div>' +
+      '<div class="row"><span class="ic">' + svg(P.thermostat, tempColor(cur.apparent_temperature)) + '</span><span>Sensación térmica: ' + tTxt(cur.apparent_temperature) + '</span></div>' +
+    '</div>' +
+    '<div class="sec">Pronóstico para las próximas ' + HOURS + ' horas</div>' +
+    '<div class="list hours">' + hours + '</div>' +
+    '<div class="sec" style="margin-top:42px">Pronóstico para los próximos 7 días</div>' +
+    '<div class="list days">' + days + '</div>';
+}
+
+/* ---------- configuración ---------- */
+const panel = $('panel');
+
+function openPanel() {
+  $('cityInput').value = settings.city.name;
+  $('nameInput').value = settings.name;
+  $('results').innerHTML = '';
+  panel.classList.add('open');
+  panel.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('lock');
+}
+function closePanel() {
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  panel.classList.remove('open');
+  panel.setAttribute('aria-hidden', 'true');
+  document.body.classList.remove('lock');
+}
+$('openSettings').onclick = openPanel;
+$('closeBtn').onclick = closePanel;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && panel.classList.contains('open')) closePanel(); });
+
+// selectores segmentados (viento y temperatura)
+function buildSeg(el, options, getVal, setVal) {
+  el.innerHTML = '<div class="thumb"></div>' + options.map(o => '<button type="button" data-v="' + o.v + '">' + o.t + '</button>').join('');
+  const thumb = el.querySelector('.thumb');
+  const sync = () => {
+    const idx = Math.max(0, options.findIndex(o => o.v === getVal()));
+    thumb.style.transform = 'translateX(' + (idx * 100) + '%)';
+  };
+  el.querySelectorAll('button').forEach(b => b.onclick = () => { setVal(b.dataset.v); sync(); });
+  sync();
+}
+buildSeg($('segWind'), [{ v:'kmh', t:'km/h' }, { v:'mph', t:'mph' }, { v:'kt', t:'kt' }],
+  () => settings.windUnit,
+  v => { settings.windUnit = v; saveSettings(); if (lastData) render(lastData); });
+buildSeg($('segTemp'), [{ v:'C', t:'°C' }, { v:'F', t:'°F' }, { v:'K', t:'°K' }],
+  () => settings.tempUnit,
+  v => { settings.tempUnit = v; saveSettings(); if (lastData) render(lastData); });
+
+// tipografía
+$('fontSelect').innerHTML = FONTS.map(f => '<option value="' + f.n + '">' + f.n + '</option>').join('');
+$('fontSelect').value = settings.font;
+$('fontSelect').onchange = e => { settings.font = e.target.value; saveSettings(); applyFont(settings.font); };
+
+// nombre
+$('nameInput').addEventListener('input', e => {
+  settings.name = e.target.value.trim() || 'Usuario';
+  saveSettings();
+  tickClock();
+});
+
+// ciudad / comuna
+let searchTimer = null, searchSeq = 0;
+async function searchCity() {
+  const q = $('cityInput').value.trim();
+  const box = $('results');
+  if (q.length < 2) { box.innerHTML = ''; return; }
+  const seq = ++searchSeq;
+  box.innerHTML = '<div class="note">Buscando…</div>';
+  try {
+    const r = await fetch('https://geocoding-api.open-meteo.com/v1/search?name=' + encodeURIComponent(q) + '&count=8&language=es&format=json');
+    const j = await r.json();
+    if (seq !== searchSeq) return;
+    if (!j.results || !j.results.length) { box.innerHTML = '<div class="note">Sin resultados 😭</div>'; return; }
+    box.innerHTML = '';
+    j.results.forEach(x => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'res';
+      b.innerHTML = esc(x.name) + '<small>' + esc([x.admin1, x.country].filter(Boolean).join(', ')) + '</small>';
+      b.onclick = () => {
+        settings.city = { name: x.name, admin1: x.admin1 || '', country: x.country || '', lat: x.latitude, lon: x.longitude };
+        saveSettings();
+        $('cityInput').value = x.name;
+        box.innerHTML = '';
+        lastData = null;
+        $('content').innerHTML = '<div class="status">Cargando clima…</div>';
+        loadWeather();
+      };
+      box.appendChild(b);
+    });
+  } catch (e) {
+    if (seq === searchSeq) box.innerHTML = '<div class="note err">Error buscando 😭</div>';
+  }
+}
+$('cityInput').addEventListener('input', () => { clearTimeout(searchTimer); searchTimer = setTimeout(searchCity, 450); });
+$('cityInput').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(searchTimer); searchCity(); } });
+$('cityInput').addEventListener('focus', e => e.target.select());
+
+loadWeather();
+setInterval(loadWeather, 10 * 60 * 1000);
+</script>
+</body>
+</html>

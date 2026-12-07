@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mensaje a distancia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://unpkg.com/@fontsource/opendyslexic/400.css" rel="stylesheet">
+<link href="https://unpkg.com/@fontsource/opendyslexic/700.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&family=Roboto+Slab:wght@400;700&family=Open+Sans:wght@400;700&family=Open+Sans+Condensed:wght@300;700&family=Inter:wght@400;700&family=Google+Sans:wght@400;700&family=Plus+Jakarta+Sans:wght@400;700&family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --font: Arial, Helvetica, sans-serif;
+    --weight: 700;
+    --ls: 0px;
+    --lh: 0px;
+    --margen: 24px;
+    --fg: #111111;
+    --bg: #ffffff;
+    --align: left;
+  }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+  }
+  body {
+    overflow: hidden;
+  }
+  textarea {
+    box-sizing: border-box;
+    display: block;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: var(--margen);
+    border: none;
+    outline: none;
+    resize: none;
+    font-family: var(--font);
+    font-weight: var(--weight);
+    font-size: 100px;
+    overflow-wrap: break-word;
+    line-height: calc(1.2em + var(--lh));
+    letter-spacing: var(--ls);
+    text-align: var(--align);
+    color: var(--fg);
+    caret-color: var(--fg);
+    background: transparent;
+  }
+  textarea::placeholder {
+    color: var(--fg);
+    opacity: 0.35;
+  }
+
+  #abrir-config {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: none;
+    padding: 14px 22px;
+    font-family: var(--font);
+    font-weight: 700;
+    font-size: 20px;
+    border: 2px solid var(--fg);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg);
+    cursor: pointer;
+    z-index: 5;
+  }
+  #abrir-config.visible {
+    display: block;
+  }
+
+  #capa-margen {
+    position: fixed;
+    top: 0; right: 0; bottom: 0; left: 0;
+    box-sizing: border-box;
+    border-style: solid;
+    border-color: rgba(255, 60, 60, 0.45);
+    border-width: 24px;
+    pointer-events: none;
+    display: none;
+    z-index: 20;
+  }
+  #capa-margen.visible {
+    display: block;
+  }
+
+  /* movimiento del texto */
+  body.parpadeo textarea {
+    animation: parpadeo 1.2s linear infinite;
+  }
+  body.vaiven textarea {
+    animation: vaiven 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes parpadeo {
+    0%, 49%   { opacity: 1; }
+    50%, 100% { opacity: 0.15; }
+  }
+  @keyframes vaiven {
+    from { transform: translateX(-30px); }
+    to   { transform: translateX(30px); }
+  }
+
+  /* ventana de configuración */
+  #config {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    transform: translateY(100%);
+    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+    pointer-events: none;
+    z-index: 10;
+  }
+  #config.abierta {
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  #config .panel {
+    background: var(--bg);
+    color: var(--fg);
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    border-radius: 0;
+    padding: 24px;
+    box-sizing: border-box;
+    font-family: var(--font);
+  }
+  #config select,
+  #config button {
+    font-family: var(--font);
+  }
+  #config h2 {
+    margin: 0 0 16px 0;
+    font-size: 22px;
+  }
+  #config label {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    margin: 16px 0 8px 0;
+  }
+  #config select {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 2px solid var(--fg);
+    border-radius: 8px;
+    background: var(--bg);
+    color: var(--fg);
+  }
+  #config input[type="range"] {
+    width: 100%;
+  }
+  #config .valor {
+    font-size: 14px;
+    opacity: 0.7;
+  }
+  #config .vista {
+    position: relative;
+    width: 100%;
+    height: 160px;
+    margin-top: 12px;
+    border: 2px solid var(--fg);
+    border-radius: 8px;
+    overflow: hidden;
+    background: repeating-linear-gradient(45deg, rgba(128, 128, 128, 0.35) 0 6px, transparent 6px 12px);
+  }
+  #config .vista .interior {
+    position: absolute;
+    top: 0; right: 0; bottom: 0; left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    font-weight: var(--weight);
+    font-size: 40px;
+    overflow: hidden;
+  }
+  #config .check {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 20px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  #config .check input {
+    width: 22px;
+    height: 22px;
+  }
+  #config .botones {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 24px;
+  }
+  #config button {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    border-radius: 8px;
+    background: var(--fg);
+    color: var(--bg);
+    cursor: pointer;
+  }
+  #config button.secundario {
+    background: var(--bg);
+    color: var(--fg);
+    border: 2px solid var(--fg);
+  }
+</style>
+</head>
+<body>
+<textarea id="mensaje" placeholder="escribe tu mensaje aquí..." autofocus></textarea>
+<div id="capa-margen"></div>
+<button id="abrir-config" type="button">Configuración</button>
+
+<div id="config" role="dialog" aria-modal="true" aria-labelledby="config-titulo">
+  <div class="panel">
+    <h2 id="config-titulo">Configuración</h2>
+
+    <label for="tipografia">Tipografía</label>
+    <select id="tipografia">
+      <option value="Arial, Helvetica, sans-serif">Sans-serif</option>
+      <option value="Georgia, 'Times New Roman', serif">Serif</option>
+      <option value="'Roboto Mono', monospace">Monoespaciada (Roboto Mono)</option>
+      <option value="'Roboto Slab', serif">Slab (Roboto Slab)</option>
+      <option value="'Open Sans', sans-serif">Open Sans (Google Fonts)</option>
+      <option value="'Open Sans Condensed', sans-serif">Open Sans Condensed (Google Fonts)</option>
+      <option value="'Inter', sans-serif">Inter (Google Fonts)</option>
+      <option value="'Google Sans', sans-serif">Google Sans (Google Fonts)</option>
+      <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta Sans (Google Fonts)</option>
+      <option value="'Montserrat', sans-serif">Montserrat (Google Fonts)</option>
+      <option value="'OpenDyslexic', sans-serif">OpenDyslexic (para dislexia)</option>
+    </select>
+
+    <label for="paleta">Colores</label>
+    <select id="paleta">
+      <option value="negro-blanco">Negro sobre blanco</option>
+      <option value="blanco-negro">Blanco sobre negro</option>
+      <option value="amarillo-negro">Amarillo sobre negro</option>
+      <option value="negro-amarillo">Negro sobre amarillo</option>
+    </select>
+
+    <label for="alineacion">Alineación</label>
+    <select id="alineacion">
+      <option value="left">Izquierda</option>
+      <option value="center">Centro</option>
+      <option value="right">Derecha</option>
+    </select>
+
+    <label for="movimiento">Movimiento del texto</label>
+    <select id="movimiento">
+      <option value="ninguno">Ninguno</option>
+      <option value="parpadeo">Parpadeo</option>
+      <option value="vaiven">Vaivén lateral</option>
+    </select>
+
+    <label for="separacion-caracteres">Separación de caracteres: <span class="valor" id="val-caracteres">0</span> px</label>
+    <input type="range" id="separacion-caracteres" min="-20" max="20" step="1" value="0">
+
+    <label for="separacion-lineas">Separación de líneas: <span class="valor" id="val-lineas">0</span> px</label>
+    <input type="range" id="separacion-lineas" min="-20" max="20" step="1" value="0">
+
+    <label for="margen">Margen de los bordes: <span class="valor" id="val-margen">24</span> px</label>
+    <input type="range" id="margen" min="0" max="200" step="1" value="24">
+    <div class="check">
+      <input type="checkbox" id="negrita" checked>
+      <label for="negrita" style="margin:0;">Tipografía negrita</label>
+    </div>
+
+    <div class="botones">
+      <button id="pantalla" type="button">Pantalla completa</button>
+      <button id="reiniciar" type="button" class="secundario">Restablecer configuración</button>
+      <button id="cerrar" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  (function () {
+    var KEY_TEXTO = "mensaje_lejano";        // sessionStorage
+    var KEY_CONFIG = "mensaje_lejano_config"; // localStorage
+    var TRIGGER = "{config}";
+
+    var PALETAS = {
+      "negro-blanco":    { fg: "#111111", bg: "#ffffff" },
+      "blanco-negro":    { fg: "#ffffff", bg: "#111111" },
+      "amarillo-negro":  { fg: "#ffe600", bg: "#111111" },
+      "negro-amarillo":  { fg: "#111111", bg: "#ffe600" }
+    };
+
+    var CONFIG_DEFAULT = {
+      fuente: "Arial, Helvetica, sans-serif",
+      paleta: "negro-blanco",
+      alineacion: "left",
+      movimiento: "ninguno",
+      caracteres: 0,
+      lineas: 0,
+      margen: 24,
+      negrita: true
+    };
+
+    var area = document.getElementById("mensaje");
+    var config = document.getElementById("config");
+    var selFuente = document.getElementById("tipografia");
+    var selPaleta = document.getElementById("paleta");
+    var selAlin = document.getElementById("alineacion");
+    var selMov = document.getElementById("movimiento");
+    var sliderCar = document.getElementById("separacion-caracteres");
+    var sliderLin = document.getElementById("separacion-lineas");
+    var sliderMar = document.getElementById("margen");
+    var valCar = document.getElementById("val-caracteres");
+    var valLin = document.getElementById("val-lineas");
+    var valMar = document.getElementById("val-margen");
+    var checkNegrita = document.getElementById("negrita");
+    var btnPantalla = document.getElementById("pantalla");
+    var btnReiniciar = document.getElementById("reiniciar");
+    var btnCerrar = document.getElementById("cerrar");
+
+    var cfg = Object.assign({}, CONFIG_DEFAULT);
+
+    // busca el tamaño más grande que todavía cabe en la pantalla
+    function ajustarTexto() {
+      var lo = 4, hi = 1000;
+      while (hi - lo > 1) {
+        var mid = Math.floor((lo + hi) / 2);
+        area.style.fontSize = mid + "px";
+        if (area.scrollHeight > area.clientHeight + 1 || area.scrollWidth > area.clientWidth + 1) {
+          hi = mid;
+        } else {
+          lo = mid;
+        }
+      }
+      area.style.fontSize = lo + "px";
+    }
+    // capa a pantalla completa que muestra cuánto tapa el margen (tamaño real)
+    function actualizarVista() {
+      var capa = document.getElementById("capa-margen");
+      if (!capa) return;
+      capa.style.borderWidth = cfg.margen + "px";
+    }
+
+    window.addEventListener("resize", function () {
+      ajustarTexto();
+      actualizarVista();
+    });
+
+    // mantener la pantalla encendida (wake lock)
+    var wakeLock = null;
+    function mantenerPantalla() {
+      if (!("wakeLock" in navigator)) return;
+      navigator.wakeLock.request("screen").then(function (lock) {
+        wakeLock = lock;
+        lock.addEventListener("release", function () { wakeLock = null; });
+      }).catch(function () {});
+    }
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible" && !wakeLock) mantenerPantalla();
+    });
+    mantenerPantalla();
+
+    function leerSesion(clave) {
+      try { return sessionStorage.getItem(clave); } catch (e) { return null; }
+    }
+    function guardarSesion(clave, valor) {
+      try { sessionStorage.setItem(clave, valor); } catch (e) {}
+    }
+    function leerLocal(clave) {
+      try { return localStorage.getItem(clave); } catch (e) { return null; }
+    }
+    function guardarLocal(clave, valor) {
+      try { localStorage.setItem(clave, valor); } catch (e) {}
+    }
+
+    function aplicarConfig() {
+      var root = document.documentElement.style;
+      var paleta = PALETAS[cfg.paleta] || PALETAS["negro-blanco"];
+
+      root.setProperty("--font", cfg.fuente);
+      root.setProperty("--ls", cfg.caracteres + "px");
+      root.setProperty("--lh", cfg.lineas + "px");
+      root.setProperty("--margen", cfg.margen + "px");
+      root.setProperty("--weight", cfg.negrita ? "700" : "400");
+      root.setProperty("--align", cfg.alineacion);
+      root.setProperty("--fg", paleta.fg);
+      root.setProperty("--bg", paleta.bg);
+
+      document.body.classList.remove("parpadeo", "vaiven");
+      if (cfg.movimiento !== "ninguno") document.body.classList.add(cfg.movimiento);
+
+      selFuente.value = cfg.fuente;
+      selPaleta.value = cfg.paleta;
+      selAlin.value = cfg.alineacion;
+      selMov.value = cfg.movimiento;
+      sliderCar.value = cfg.caracteres;
+      sliderLin.value = cfg.lineas;
+      sliderMar.value = cfg.margen;
+      valCar.textContent = cfg.caracteres;
+      valLin.textContent = cfg.lineas;
+      valMar.textContent = cfg.margen;
+      checkNegrita.checked = cfg.negrita;
+      ajustarTexto();
+      actualizarVista();
+    }
+
+    function cambiar(clave, valor) {
+      cfg[clave] = valor;
+      aplicarConfig();
+      guardarLocal(KEY_CONFIG, JSON.stringify(cfg));
+    }
+
+    // cargar configuración (localStorage) y texto (sessionStorage)
+    try {
+      var guardada = JSON.parse(leerLocal(KEY_CONFIG) || "null");
+      if (guardada) cfg = Object.assign({}, CONFIG_DEFAULT, guardada);
+    } catch (e) {}
+    aplicarConfig();
+
+    var texto = leerSesion(KEY_TEXTO);
+    if (texto !== null) area.value = texto;
+    ajustarTexto();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(ajustarTexto);
+    }
+
+    area.addEventListener("input", function () {
+      guardarSesion(KEY_TEXTO, area.value);
+      ajustarTexto();
+    });
+
+    // {config} + Enter muestra el botón en el centro
+    var btnAbrir = document.getElementById("abrir-config");
+    area.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && area.value.trim() === TRIGGER) {
+        e.preventDefault();
+        area.value = "";
+        guardarSesion(KEY_TEXTO, "");
+        area.blur();
+        btnAbrir.classList.add("visible");
+      }
+    });
+    btnAbrir.addEventListener("click", function () {
+      btnAbrir.classList.remove("visible");
+      config.classList.add("abierta");
+      actualizarVista();
+    });
+
+    selFuente.addEventListener("change", function () { cambiar("fuente", selFuente.value); });
+    selPaleta.addEventListener("change", function () { cambiar("paleta", selPaleta.value); });
+    selAlin.addEventListener("change", function () { cambiar("alineacion", selAlin.value); });
+    selMov.addEventListener("change", function () { cambiar("movimiento", selMov.value); });
+
+    sliderCar.addEventListener("input", function () { cambiar("caracteres", Number(sliderCar.value)); });
+    sliderLin.addEventListener("input", function () { cambiar("lineas", Number(sliderLin.value)); });
+    var capaMargen = document.getElementById("capa-margen");
+    sliderMar.addEventListener("input", function () {
+      cambiar("margen", Number(sliderMar.value));
+      capaMargen.classList.add("visible");
+    });
+    sliderMar.addEventListener("change", function () {
+      capaMargen.classList.remove("visible");
+    });
+    checkNegrita.addEventListener("change", function () { cambiar("negrita", checkNegrita.checked); });
+
+    btnPantalla.addEventListener("click", function () {
+      var el = document.documentElement;
+      if (el.requestFullscreen) {
+        el.requestFullscreen().catch(function () {});
+      }
+    });
+
+    btnReiniciar.addEventListener("click", function () {
+      cfg = Object.assign({}, CONFIG_DEFAULT);
+      aplicarConfig();
+      guardarLocal(KEY_CONFIG, JSON.stringify(cfg));
+    });
+
+    function cerrarConfig() {
+      config.classList.remove("abierta");
+      area.focus();
+    }
+
+    btnCerrar.addEventListener("click", cerrarConfig);
+    config.addEventListener("click", function (e) {
+      if (e.target === config) cerrarConfig();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && config.classList.contains("abierta")) cerrarConfig();
+    });
+  })();
+</script>
+</body>
+</html>

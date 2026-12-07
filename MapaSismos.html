@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de sismos</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@200;300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* vidrio tipo Aero: tinte azulado + brillo diagonal */
+    --vidrio:
+      linear-gradient(135deg,
+        rgba(255,255,255,.65) 0%,
+        rgba(255,255,255,.12) 38%,
+        rgba(255,255,255,.06) 62%,
+        rgba(255,255,255,.45) 100%),
+      rgba(150, 200, 255, .28);
+    --vidrio-cola: rgba(190, 220, 255, .38);
+    --blur: blur(24px) saturate(2) brightness(1.05);
+  }
+
+  html, body { margin: 0; height: 100%; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  #map { height: 100%; }
+  .leaflet-container, .leaflet-popup-content, #panel {
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  }
+  #panel {
+    position: absolute; top: 10px; right: 10px; z-index: 1000;
+    background: #fff; padding: 10px 12px; border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,.3); font-size: 14px;
+    max-width: 260px;
+  }
+  #rangos { display: flex; gap: 4px; margin-bottom: 8px; flex-wrap: wrap; }
+  #rangos button {
+    font-family: inherit; font-size: 13px; font-weight: 500;
+    padding: 5px 9px; border: 1px solid #bbb; border-radius: 999px;
+    background: #fff; color: #000; cursor: pointer;
+  }
+  #rangos button.activo { background: #000; color: #fff; border-color: #000; }
+
+  /* toggle Chile / Mundo */
+  #region {
+    display: flex; margin-bottom: 8px; padding: 3px;
+    background: #eee; border-radius: 999px;
+  }
+  #region button {
+    flex: 1; font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 6px 10px; border: 0; border-radius: 999px;
+    background: transparent; color: #444; cursor: pointer;
+  }
+  #region button.activo { background: #000; color: #fff; }
+
+  /* selector de magnitud mínima */
+  #minrow {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px; margin-bottom: 8px; font-size: 13px; font-weight: 500;
+  }
+  #minmag {
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 5px 8px; border: 1px solid #bbb; border-radius: 999px;
+    background: #fff; color: #000; cursor: pointer;
+  }
+
+  .sismo {
+    box-sizing: border-box;
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    background: #000; color: #fff;
+    border: 3px solid var(--c);
+    border-radius: 999px;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-synthesis: none;
+    font-size: 13px; line-height: 1;
+    text-shadow: none;
+  }
+  .sismo.max {
+    font-weight: 800;
+    box-shadow:
+      0 0 6px var(--g),
+      0 0 14px var(--g),
+      0 0 28px var(--g);
+  }
+  .leaflet-div-icon { background: none; border: none; }
+
+  /* ---------- burbuja del popup (vidrio tipo Aero) ---------- */
+  .sismo-popup .leaflet-popup-content-wrapper {
+    position: relative;
+    background: var(--vidrio);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    border-radius: 28px;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, .8),
+      inset 0 1px 12px rgba(255, 255, 255, .5),
+      0 10px 30px rgba(0, 0, 0, .35);
+    color: #000;
+    padding: 18px 22px;   /* padding aquí (no margin en el contenido) para que no se colapse */
+  }
+  /* borde negro grueso, con un hueco abajo en el centro para la colita */
+  .sismo-popup .leaflet-popup-content-wrapper::before {
+    content: '';
+    position: absolute; inset: 0;
+    border: 4px solid #000;
+    border-radius: inherit;
+    pointer-events: none;
+    -webkit-mask-image:
+      linear-gradient(#000, #000),
+      linear-gradient(90deg, #000 calc(50% - 14.3px), transparent calc(50% - 14.3px),
+                      transparent calc(50% + 14.3px), #000 calc(50% + 14.3px));
+    mask-image:
+      linear-gradient(#000, #000),
+      linear-gradient(90deg, #000 calc(50% - 14.3px), transparent calc(50% - 14.3px),
+                      transparent calc(50% + 14.3px), #000 calc(50% + 14.3px));
+    -webkit-mask-size: 100% calc(100% - 4px), 100% 4px;
+    mask-size: 100% calc(100% - 4px), 100% 4px;
+    -webkit-mask-position: top, bottom;
+    mask-position: top, bottom;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+  }
+  .sismo-popup .leaflet-popup-content {
+    margin: 0;
+    width: min(250px, calc(100vw - 130px)) !important;
+    font-size: 13px;
+    /* halo blanco para que el texto se lea sobre el vidrio */
+    text-shadow: 0 0 6px rgba(255,255,255,.95), 0 0 14px rgba(255,255,255,.8);
+  }
+
+  /* colita abierta: contorno en V + relleno de vidrio */
+  .sismo-popup .leaflet-popup-tip { display: none; }
+  .sismo-popup .leaflet-popup-tip-container { overflow: visible; }
+  .sismo-popup .leaflet-popup-tip-container::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: #000;
+    clip-path: polygon(0 0, 50% 100%, 100% 0, calc(100% - 5.7px) 0, 50% 14.3px, 5.7px 0);
+  }
+  .sismo-popup .leaflet-popup-tip-container::after {
+    content: '';
+    position: absolute; inset: 0;
+    background: var(--vidrio-cola);
+    -webkit-backdrop-filter: var(--blur);
+    backdrop-filter: var(--blur);
+    clip-path: polygon(5.7px 0, 50% 14.3px, calc(100% - 5.7px) 0);
+  }
+
+  .sismo-popup a.leaflet-popup-close-button {
+    top: 10px; right: 14px; width: 22px; height: 22px;
+    color: #000; font-size: 20px; font-weight: 700; text-shadow: none;
+  }
+
+  .pop-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .pop-lugar { flex: 1; min-width: 0; padding-right: 16px; font-weight: 800; font-size: 15px; line-height: 1.2; }
+  .pop-datos { font-size: 13px; line-height: 1.55; font-weight: 500; }
+  .pop-datos b { font-weight: 800; }
+  .sismo.grande { width: 58px; height: 38px; flex: none; font-size: 22px; }
+</style>
+</head>
+<body>
+<div id="panel">
+  <div id="region">
+    <button data-r="chile" class="activo">Chile</button>
+    <button data-r="mundo">Mundo</button>
+  </div>
+  <div id="rangos">
+    <button data-h="12">12 horas</button>
+    <button data-h="24">1 día</button>
+    <button data-h="72">3 días</button>
+    <button data-h="168">7 días</button>
+    <button data-h="720" class="activo">30 días</button>
+  </div>
+  <div id="minrow">
+    <label for="minmag">magnitud mínima</label>
+    <select id="minmag"></select>
+  </div>
+  <div id="info">cargando sismos...</div>
+</div>
+<div id="map"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+  const map = L.map('map', { worldCopyJump: true, minZoom: 2 }).setView([-33.5, -71], 5);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap | datos: USGS'
+  }).addTo(map);
+
+  const capa = L.layerGroup().addTo(map);
+  const info = document.getElementById('info');
+  const selMag = document.getElementById('minmag');
+  const nombres = { 12: '12 horas', 24: '1 día', 72: '3 días', 168: '7 días', 720: '30 días' };
+
+  let pedido = 0;          // evita que una respuesta vieja pise a una nueva
+  let horasActual = 720;
+  let regionActual = 'chile';
+  let minMag = 3.0;
+  let datos = null;        // { sismos, max, maxMag } de la región + rango actuales
+  const cache = new Map(); // "region|horas" -> datos (no se vuelve a pedir a la API)
+
+  // siempre se baja desde M3.0; el selector solo oculta/muestra
+  // minDef = magnitud mínima por defecto al entrar a esa región
+  const regiones = {
+    chile: {
+      minDef: 3.0,
+      bbox: '&minlatitude=-56&maxlatitude=-17&minlongitude=-76&maxlongitude=-66',
+      vista: { centro: [-33.5, -71], zoom: 5 }
+    },
+    mundo: {
+      minDef: 4.5,   // M3+ en todo el mundo son miles de pastillas encima de otras
+      bbox: '',
+      vista: { centro: [20, 0], zoom: 2 }
+    }
+  };
+
+  // opciones del selector: 3.0, 3.5 ... 8.5, 9.0+
+  for (let v = 3; v <= 9; v += 0.5) {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = v.toFixed(1) + (v === 9 ? '+' : '');
+    selMag.appendChild(o);
+  }
+  selMag.value = minMag;
+
+  // rango -> color del borde, grosor de la fuente y color del destello
+  function estilo(m) {
+    if (m >= 8) return { c: '#383838', w: 700, g: '#9a9a9a' };
+    if (m >= 7) return { c: '#6a006a', w: 600, g: '#c400c4' };
+    if (m >= 6) return { c: '#ff0000', w: 500, g: '#ff0000' };
+    if (m >= 5) return { c: '#ff6a00', w: 400, g: '#ff6a00' };
+    if (m >= 4) return { c: '#ffd200', w: 300, g: '#ffd200' };
+    return { c: '#00ff00', w: 200, g: '#00ff00' };
+  }
+
+  // "12 km SSW of Valparaíso, Chile" -> "A 12 km del SSO de Valparaíso, Chile"
+  function traducirLugar(place) {
+    const r = (place || '').match(/^([\d.]+) km ([NSEW]+) of (.+)$/);
+    if (!r) return place || 'ubicación desconocida';
+    return 'A ' + r[1] + ' km del ' + r[2].replace(/W/g, 'O') + ' de ' + r[3];
+  }
+
+  function armarPopup(f, e) {
+    const [lon, lat, prof] = f.geometry.coordinates;
+    const m = f.properties.mag;
+    const t = new Date(f.properties.time);
+    const hora = t.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: false });
+    const fecha = t.toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' });
+    return '<div class="pop-top">' +
+             '<div class="sismo grande" style="--c:' + e.c + ';font-weight:' + e.w + '">' + m.toFixed(1) + '</div>' +
+             '<div class="pop-lugar">' + traducirLugar(f.properties.place) + '</div>' +
+           '</div>' +
+           '<div class="pop-datos">' +
+             '<b>Hora:</b> ' + hora + '<br>' +
+             '<b>Fecha:</b> ' + fecha + '<br>' +
+             '<b>Profundidad:</b> ' + prof.toFixed(0) + ' km<br>' +
+             '<b>Latitud:</b> ' + lat.toFixed(4) + '°<br>' +
+             '<b>Longitud:</b> ' + lon.toFixed(4) + '°' +
+           '</div>';
+  }
+
+  // crea el marcador una sola vez y lo guarda en el propio sismo
+  function marcador(f, esMax) {
+    if (f._m) return f._m;
+    const [lon, lat] = f.geometry.coordinates;
+    const m = f.properties.mag;
+    const e = estilo(m);
+
+    const icon = L.divIcon({
+      className: '',
+      iconSize: [46, 32],
+      iconAnchor: [23, 16],
+      popupAnchor: [0, -22],
+      html: '<div class="sismo' + (esMax ? ' max' : '') + '" ' +
+            'style="--c:' + e.c + ';--g:' + e.g + ';font-weight:' + (esMax ? 800 : e.w) + '">' +
+            m.toFixed(1) + '</div>'
+    });
+
+    f._m = L.marker([lat, lon], { icon, zIndexOffset: Math.round(m * 100) })
+      .bindPopup(armarPopup(f, e), {
+        className: 'sismo-popup',
+        autoPanPaddingTopLeft: [10, 130],
+        autoPanPaddingBottomRight: [10, 20]
+      });
+    return f._m;
+  }
+
+  // filtra en el navegador (sin llamar a la API) según la magnitud mínima
+  function pintar() {
+    capa.clearLayers();
+    if (!datos) return;
+
+    const rango = nombres[horasActual];
+
+    if (!datos.sismos.length) {
+      info.textContent = 'no hubo sismos M3.0+ en los últimos ' + rango;
+      return;
+    }
+
+    const visibles = datos.sismos.filter(f => f.properties.mag >= minMag);
+    visibles.forEach(f => capa.addLayer(marcador(f, f === datos.max)));
+
+    if (!visibles.length) {
+      info.textContent = 'ningún sismo M' + minMag.toFixed(1) + '+ en los últimos ' + rango +
+        ' · el más fuerte fue M ' + datos.maxMag.toFixed(1);
+      return;
+    }
+
+    info.textContent = visibles.length + ' sismos (M' + minMag.toFixed(1) + '+) en los últimos ' + rango +
+      ' · el más fuerte: M ' + datos.maxMag.toFixed(1);
+  }
+
+  function cargar() {
+    const key = regionActual + '|' + horasActual;
+    const id = ++pedido;
+
+    if (cache.has(key)) {
+      datos = cache.get(key);
+      pintar();
+      return;
+    }
+
+    datos = null;
+    capa.clearLayers();
+    info.textContent = regionActual === 'mundo' && horasActual > 72
+      ? 'cargando sismos del mundo... puede tardar un poco'
+      : 'cargando sismos...';
+
+    const desde = new Date(Date.now() - horasActual * 3600 * 1000);
+    const url = 'https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson'
+      + '&starttime=' + desde.toISOString().slice(0, 19)
+      + '&minmagnitude=3' + regiones[regionActual].bbox + '&orderby=time&limit=20000';
+
+    fetch(url)
+      .then(r => r.json())
+      .then(data => {
+        const sismos = data.features.filter(f => f.properties.mag !== null);
+        let max = null;
+        sismos.forEach(f => { if (!max || f.properties.mag > max.properties.mag) max = f; });
+
+        const d = { sismos, max, maxMag: max ? max.properties.mag : 0 };
+        cache.set(key, d);
+
+        if (id !== pedido) return;
+        datos = d;
+        pintar();
+      })
+      .catch(() => {
+        if (id === pedido) info.textContent = 'no se pudo cargar la API 😭';
+      });
+  }
+
+  selMag.addEventListener('change', () => {
+    minMag = Number(selMag.value);
+    pintar();
+  });
+
+  document.querySelectorAll('#rangos button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('#rangos button').forEach(x => x.classList.remove('activo'));
+      b.classList.add('activo');
+      horasActual = Number(b.dataset.h);
+      cargar();
+    });
+  });
+
+  document.querySelectorAll('#region button').forEach(b => {
+    b.addEventListener('click', () => {
+      if (b.dataset.r === regionActual) return;
+      document.querySelectorAll('#region button').forEach(x => x.classList.remove('activo'));
+      b.classList.add('activo');
+      regionActual = b.dataset.r;
+
+      const reg = regiones[regionActual];
+      minMag = reg.minDef;
+      selMag.value = minMag;
+
+      map.closePopup();
+      map.setView(reg.vista.centro, reg.vista.zoom);
+      cargar();
+    });
+  });
+
+  cargar();
+</script>
+</body>
+</html>

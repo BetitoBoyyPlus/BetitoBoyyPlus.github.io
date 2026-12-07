@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Soundboard BIRDLOPEEEEEEEEEEEE</title>
+<link href="https://fonts.googleapis.com/css2?family=Comic+Relief:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #000F20;
+    --btn: #004999;
+    --cream: #FFF0DF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--cream);
+    font-family: 'Comic Sans MS', Tahoma, Calibri, 'Comic Relief', sans-serif;
+    min-height: 100vh;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 48px 0 20px;
+    gap: 16px;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  #stopAll {
+    width: 74px; height: 74px;
+    background: transparent; border: 0; cursor: pointer; padding: 0;
+    display: grid; place-items: center;
+  }
+  #stopAll .box {
+    width: 74px; height: 74px; border-radius: 18px;
+    background: var(--btn);
+    display: grid; place-items: center;
+  }
+  #stopAll svg { width: 38px; height: 38px; fill: var(--cream); }
+  h1 { font-size: 32px; font-weight: 400; margin: 0; }
+  #addBtn {
+    background: var(--cream);
+    color: #000;
+    border: 0; border-radius: 14px;
+    font-family: inherit; font-size: 28px;
+    padding: 18px 30px;
+    cursor: pointer;
+  }
+  #addBtn:hover { filter: brightness(.94); }
+  #fileInput { display: none; }
+
+  .spam {
+    display: flex; align-items: center; gap: 10px;
+    margin-left: 18px; cursor: pointer; user-select: none;
+    font-size: 22px;
+  }
+  .spam input { display: none; }
+  .spam .track {
+    width: 54px; height: 30px; border-radius: 15px;
+    background: var(--btn); position: relative;
+    transition: background .15s;
+  }
+  .spam .track::after {
+    content: ''; position: absolute; top: 4px; left: 4px;
+    width: 22px; height: 22px; border-radius: 50%;
+    background: var(--cream); transition: transform .15s;
+  }
+  .spam input:checked + .track { background: #1a7bff; }
+  .spam input:checked + .track::after { transform: translateX(24px); }
+
+  #grid {
+    display: flex; flex-wrap: wrap; gap: 24px;
+    padding: 28px 48px 60px 123px;
+  }
+  .pad {
+    --pad: var(--btn);
+    --fg: var(--cream);
+    --time: #a9b8ff;
+    position: relative;
+    width: 240px; height: 240px;
+    border-radius: 56px;
+    background: var(--pad);
+    color: var(--fg);
+    cursor: pointer;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 18px;
+    overflow: hidden;
+    user-select: none;
+    transition: transform .08s ease, filter .15s;
+  }
+  .pad:hover { filter: brightness(1.12); }
+  .pad:active { transform: scale(.97); }
+  .pad .icon { width: 74px; height: 74px; fill: var(--fg); margin-bottom: 10px; }
+  .pad .name {
+    font-size: 26px; line-height: 1.1; text-align: center;
+    max-height: 58px; overflow: hidden; word-break: break-word;
+  }
+  .pad .time { margin-top: 14px; font-size: 24px; color: var(--time); }
+  .pad .bar {
+    position: absolute; left: 0; bottom: 0; height: 8px; width: 0%;
+    background: var(--fg); opacity: .85;
+  }
+  .pad .key {
+    position: absolute; top: 16px; left: 20px;
+    font-size: 18px; padding: 2px 10px; border-radius: 10px;
+    border: 2px solid var(--fg); opacity: .8;
+  }
+  .pad .key:empty { display: none; }
+  .pad .del {
+    position: absolute; top: 14px; right: 18px;
+    font-size: 24px; line-height: 1; color: var(--fg);
+    opacity: 0; transition: opacity .15s;
+    background: none; border: 0; cursor: pointer; font-family: inherit;
+  }
+  .pad:hover .del { opacity: .7; }
+  .pad .del:hover { opacity: 1; }
+  .pad.hit { animation: hit .12s ease; }
+  @keyframes hit { 0% { transform: scale(.94); } 100% { transform: scale(1); } }
+  #empty { padding: 20px 123px; font-size: 24px; opacity: .6; }
+
+  /* ---------- barra de herramientas ---------- */
+  #bar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    padding: 22px 48px 0 123px;
+  }
+  #bar .inp { width: auto; font-size: 18px; padding: 9px 14px; border-width: 2px; }
+  #bar #search { width: 280px; }
+  #bar #sink { max-width: 320px; cursor: pointer; }
+  #bar select option { background: #000F20; color: var(--cream); }
+  .tbtn {
+    background: transparent; color: var(--cream);
+    border: 2px solid var(--cream); border-radius: 14px;
+    font-family: inherit; font-size: 18px; padding: 9px 16px; cursor: pointer;
+  }
+  .tbtn:hover { background: rgba(255, 240, 223, .15); }
+  #noMatch { padding: 20px 123px; font-size: 24px; opacity: .6; }
+  #toast {
+    position: fixed; left: 50%; bottom: 28px; z-index: 20;
+    transform: translate(-50%, 20px);
+    background: var(--cream); color: #000F20;
+    padding: 12px 22px; border-radius: 14px; font-size: 20px;
+    max-width: 90vw; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ---------- panel de opciones ---------- */
+  #overlay, #importOverlay, #settingsOverlay {
+    position: fixed; inset: 0; z-index: 10;
+    background: rgba(0, 4, 12, .55);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    display: none; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  #overlay.open, #importOverlay.open, #settingsOverlay.open { display: flex; }
+  #panel, .card {
+    width: 440px; max-width: 100%; max-height: 100%; overflow-y: auto;
+    background: var(--btn);
+    border-radius: 28px;
+    padding: 28px 30px 24px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .55);
+    animation: pop .14s ease;
+  }
+  @keyframes pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  #panel h2, .card h2 { margin: 0 0 4px; font-size: 28px; font-weight: 400; word-break: break-word; }
+  #panel h2 b { font-weight: 700; }
+  .field { margin-top: 20px; }
+  .field > label, .field > .lbl { display: block; font-size: 19px; margin-bottom: 8px; opacity: .92; }
+  .inp {
+    width: 100%;
+    background: rgba(0, 15, 32, .35);
+    color: var(--cream);
+    border: 3px solid var(--cream);
+    border-radius: 14px;
+    font-family: inherit; font-size: 20px;
+    padding: 10px 14px;
+    outline: none;
+  }
+  .inp:focus { background: rgba(0, 15, 32, .55); }
+  .inp::placeholder { color: var(--cream); opacity: .5; }
+
+  .vol { display: flex; align-items: center; gap: 14px; }
+  .vol output { min-width: 62px; text-align: right; font-size: 20px; }
+  input[type=range] {
+    flex: 1; -webkit-appearance: none; appearance: none;
+    height: 6px; border-radius: 3px; background: var(--cream); outline: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%;
+    background: var(--btn); border: 4px solid var(--cream); cursor: pointer;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--btn); border: 4px solid var(--cream); cursor: pointer;
+  }
+  .hint { font-size: 15px; opacity: .6; margin-top: 6px; }
+
+  .colorrow { display: flex; align-items: center; gap: 14px; }
+  .swatch {
+    position: relative; width: 54px; height: 54px; border-radius: 14px;
+    border: 3px solid var(--cream); overflow: hidden; flex: none; cursor: pointer;
+  }
+  .swatch input { position: absolute; inset: -8px; width: 80px; height: 80px; border: 0; padding: 0; cursor: pointer; opacity: 0; }
+  .swatch span { position: absolute; inset: 0; }
+  .colorrow .inp { width: 150px; }
+  .presets { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .presets button {
+    width: 28px; height: 28px; border-radius: 9px; cursor: pointer;
+    border: 2px solid var(--cream); padding: 0;
+  }
+
+  .keyrow { display: flex; gap: 10px; align-items: center; }
+  #keyBtn {
+    min-width: 150px; text-align: center; cursor: pointer;
+  }
+  #keyBtn.listening { background: var(--cream); color: var(--bg); }
+  .mini {
+    background: transparent; color: var(--cream);
+    border: 2px solid var(--cream); border-radius: 12px;
+    font-family: inherit; font-size: 16px; padding: 7px 12px; cursor: pointer;
+  }
+  .mini:hover { background: rgba(255, 240, 223, .15); }
+
+  .actions { display: flex; gap: 10px; margin-top: 26px; align-items: center; flex-wrap: wrap; }
+  .actions .spacer { flex: 1; }
+  .btn {
+    font-family: inherit; font-size: 20px; border: 0; border-radius: 14px;
+    padding: 12px 22px; cursor: pointer;
+  }
+  .btn.main { background: var(--cream); color: #000; }
+  .btn.main:hover { filter: brightness(.94); }
+  .btn.ghost { background: transparent; color: var(--cream); border: 3px solid var(--cream); }
+  .btn.ghost:hover { background: rgba(255, 240, 223, .15); }
+  .links { display: flex; gap: 16px; margin-top: 16px; }
+  .link {
+    background: none; border: 0; color: var(--cream); opacity: .7;
+    font-family: inherit; font-size: 16px; text-decoration: underline; cursor: pointer; padding: 0;
+  }
+  .link:hover { opacity: 1; }
+  .link.danger:hover { color: #ff9c9c; }
+  .btn.danger { background: transparent; color: #ffb4b4; border: 3px solid #ffb4b4; }
+  .btn.danger:hover { background: #b3261e; color: var(--cream); border-color: #b3261e; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <button id="stopAll" title="Pausar todo">
+      <span class="box">
+        <svg viewBox="0 0 24 24"><rect x="4" y="3" width="5.5" height="18" rx="1"/><rect x="14.5" y="3" width="5.5" height="18" rx="1"/></svg>
+      </span>
+    </button>
+    <h1>Soundboard BIRDLOPEEEEEEEEEEEE</h1>
+    <label class="spam" title="Modo spam: cada clic lanza el sonido otra vez, sin pausar">
+      <input type="checkbox" id="spamToggle">
+      <span class="track"></span>
+      <span>Spam</span>
+    </label>
+  </div>
+  <button id="addBtn">Añadir sonido... (.wav, .mp3)</button>
+  <input id="fileInput" type="file" accept=".wav,.mp3,audio/wav,audio/mpeg" multiple>
+</header>
+
+<div id="bar">
+  <input class="inp" id="search" type="search" placeholder="Buscar sonido..." autocomplete="off">
+  <select class="inp" id="sink" title="Salida de audio"></select>
+  <button class="tbtn" id="playAllBtn" type="button" title="Reproducir todos los sonidos a la vez">▶ Reproducir todos</button>
+  <button class="tbtn" id="settingsBtn" type="button" title="Volumen maestro, color predeterminado y más">⚙ Ajustes</button>
+  <button class="tbtn" id="exportBtn" type="button" title="Guardar todos tus sonidos y ajustes en un archivo">⬇ Exportar</button>
+  <button class="tbtn" id="importBtn" type="button" title="Cargar sonidos y ajustes desde un archivo">⬆ Importar</button>
+  <input id="importInput" type="file" accept=".json,application/json" hidden>
+</div>
+
+<div id="grid"></div>
+<div id="empty" hidden>no hay sonidos todavía, añade uno arriba a la derecha</div>
+<div id="noMatch" hidden></div>
+<div id="toast"></div>
+
+<div id="overlay">
+  <div id="panel" role="dialog" aria-modal="true">
+    <h2>Opciones para <b id="pFile"></b></h2>
+
+    <div class="field">
+      <label for="pName">Nombre para mostrar</label>
+      <input class="inp" id="pName" type="text" maxlength="60" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <span class="lbl">Volumen predeterminado</span>
+      <div class="vol">
+        <input type="range" id="pVol" min="0" max="200" step="1" value="100">
+        <output id="pVolOut">100%</output>
+      </div>
+      <div class="hint">100% es el volumen original, más de eso amplifica</div>
+    </div>
+
+    <div class="field">
+      <span class="lbl">Color</span>
+      <div class="colorrow">
+        <label class="swatch"><span id="pSwatch"></span><input type="color" id="pColor"></label>
+        <input class="inp" id="pHex" type="text" maxlength="7" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="presets" id="pPresets"></div>
+    </div>
+
+    <div class="field">
+      <span class="lbl">Tecla de acceso rápido</span>
+      <div class="keyrow">
+        <button class="inp" id="keyBtn" type="button">&lt;ninguna&gt;</button>
+        <button class="mini" id="keyClear" type="button">Quitar</button>
+      </div>
+      <div class="hint" id="keyHint">clic y presiona una tecla (Esc cancela)</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="pTest" type="button">▶ Probar</button>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="pCancel" type="button">Cancelar</button>
+      <button class="btn main" id="pSave" type="button">Guardar</button>
+    </div>
+    <div class="links">
+      <button class="link" id="pReset" type="button">Restablecer a predeterminado</button>
+      <button class="link danger" id="pDelete" type="button">Eliminar sonido</button>
+    </div>
+  </div>
+</div>
+
+<div id="settingsOverlay">
+  <div class="card" style="width:440px">
+    <h2>Ajustes generales</h2>
+
+    <div class="field">
+      <span class="lbl">Volumen maestro</span>
+      <div class="vol">
+        <input type="range" id="sVol" min="0" max="200" step="1" value="100">
+        <output id="sVolOut">100%</output>
+      </div>
+      <div class="hint">se aplica a todos los sonidos, además de su volumen individual</div>
+    </div>
+
+    <div class="field">
+      <span class="lbl">Color predeterminado de los botones</span>
+      <div class="colorrow">
+        <label class="swatch"><span id="sSwatch"></span><input type="color" id="sColor"></label>
+        <input class="inp" id="sHex" type="text" maxlength="7" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="presets" id="sPresets"></div>
+      <div class="hint">los botones con un color propio no cambian</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn ghost" id="sReset" type="button">Restablecer ajustes generales</button>
+    </div>
+
+    <div class="field" style="margin-top:22px; border-top:2px solid rgba(255,240,223,.25); padding-top:18px">
+      <span class="lbl">Zona peligrosa</span>
+      <button class="btn danger" id="sDeleteAll" type="button">Eliminar todos los sonidos</button>
+    </div>
+
+    <div class="actions">
+      <span class="spacer"></span>
+      <button class="btn main" id="sClose" type="button">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<div id="importOverlay">
+  <div class="card" style="width:400px">
+    <h2>Importar sonidos</h2>
+    <p id="impInfo" style="font-size:19px; margin:14px 0 0"></p>
+    <div class="actions" style="flex-direction:column; align-items:stretch">
+      <button class="btn main" id="impAdd" type="button">Añadir a los actuales</button>
+      <button class="btn ghost" id="impReplace" type="button">Reemplazar todo (borra los actuales)</button>
+      <button class="link" id="impCancel" type="button" style="text-align:center">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_COLOR = '#004999';
+const PLAY = '<svg class="icon" viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z"/></svg>';
+const PAUSE = '<svg class="icon" viewBox="0 0 24 24"><rect x="4" y="3" width="5.5" height="18" rx="1"/><rect x="14.5" y="3" width="5.5" height="18" rx="1"/></svg>';
+const PRESETS = ['#004999', '#0a7d5a', '#b3261e', '#c26a00', '#7a2fb5', '#c2185b', '#0097a7', '#444b57', '#FFF0DF'];
+
+/* ---------- almacenamiento (IndexedDB) ---------- */
+let db;
+function openDB() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('soundboard', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('sounds', { keyPath: 'id', autoIncrement: true });
+    r.onsuccess = () => { db = r.result; res(); };
+    r.onerror = () => rej(r.error);
+  });
+}
+const store = mode => db.transaction('sounds', mode).objectStore('sounds');
+const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const dbAll = () => req(store('readonly').getAll());
+const dbAdd = rec => req(store('readwrite').add(rec));
+const dbPut = rec => req(store('readwrite').put(rec));
+const dbDel = id => req(store('readwrite').delete(id));
+
+/* ---------- audio (volumen hasta 200% con GainNode) ---------- */
+let ctx, master;
+function getCtx() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain();
+    master.gain.value = settings.master / 100;
+    master.connect(ctx.destination);
+    if (sinkOK && savedSink && savedSink.id) {
+      ctx.setSinkId(savedSink.id).catch(() => { savedSink = null; saveSink(); loadDevices(); });
+    }
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+  return ctx;
+}
+function routeAudio(el, vol) {
+  const c = getCtx();
+  const src = c.createMediaElementSource(el);
+  const gain = c.createGain();
+  gain.gain.value = vol;
+  src.connect(gain).connect(master);
+  return { src, gain };
+}
+
+/* ---------- utilidades ---------- */
+const grid = document.getElementById('grid');
+const empty = document.getElementById('empty');
+const pads = new Map();      // id -> pad
+const clones = new Set();    // instancias extra (modo spam / probar)
+const spamOn = () => document.getElementById('spamToggle').checked;
+const fmt = s => { s = Math.floor(s || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const isHex = v => /^#[0-9a-f]{6}$/i.test(v);
+function isLight(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.62;
+}
+function refreshEmpty() { empty.hidden = pads.size > 0; applyFilter(); }
+
+/* ---------- buscador ---------- */
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function applyFilter() {
+  const raw = document.getElementById('search').value.trim();
+  const q = norm(raw);
+  let shown = 0;
+  pads.forEach(p => {
+    const ok = !q || norm((p.rec.label || '') + ' ' + p.rec.name).includes(q);
+    p.el.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  const nm = document.getElementById('noMatch');
+  nm.hidden = !(q && pads.size > 0 && shown === 0);
+  if (!nm.hidden) nm.textContent = 'ningún sonido coincide con "' + raw + '"';
+}
+
+function spawnClone(pad) {
+  const c = new Audio(pad.url);
+  const r = routeAudio(c, pad.rec.volume / 100);
+  clones.add(c);
+  const done = () => { clones.delete(c); try { r.src.disconnect(); r.gain.disconnect(); } catch (e) {} };
+  c.addEventListener('ended', done);
+  c.addEventListener('pause', done);
+  c.play();
+  return c;
+}
+
+/* ---------- pads ---------- */
+function createPad(rec) {
+  // valores por defecto para sonidos guardados antes
+  rec.label = rec.label || '';
+  rec.volume = rec.volume ?? 100;
+  // null = usa el color predeterminado de los ajustes generales
+  rec.color = (rec.color && rec.color.toLowerCase() !== DEFAULT_COLOR) ? rec.color : null;
+  rec.hotkey = rec.hotkey || null; // {code, label}
+
+  const url = URL.createObjectURL(rec.blob);
+  const audio = new Audio(url);
+  audio.preload = 'metadata';
+
+  const el = document.createElement('div');
+  el.className = 'pad';
+  el.tabIndex = 0;
+  el.innerHTML = `<span class="key"></span><button class="del" title="Eliminar">✕</button><span class="ico"></span><div class="name"></div><div class="time">0:00/0:00</div><div class="bar"></div>`;
+  const ico = el.querySelector('.ico');
+  const time = el.querySelector('.time');
+  const bar = el.querySelector('.bar');
+  ico.innerHTML = PLAY;
+
+  const pad = { rec, url, audio, el, gain: null };
+
+  pad.refresh = () => {
+    el.querySelector('.name').textContent = rec.label || rec.name;
+    el.querySelector('.key').textContent = rec.hotkey ? rec.hotkey.label : '';
+    const col = rec.color || settings.color;
+    el.style.setProperty('--pad', col);
+    const light = isLight(col);
+    el.style.setProperty('--fg', light ? '#000F20' : '#FFF0DF');
+    el.style.setProperty('--time', light ? '#1b3556' : '#a9b8ff');
+    if (pad.gain) pad.gain.gain.value = rec.volume / 100;
+  };
+
+  const update = () => {
+    time.textContent = fmt(audio.currentTime) + '/' + fmt(audio.duration);
+    bar.style.width = audio.duration ? (audio.currentTime / audio.duration * 100) + '%' : '0%';
+  };
+  audio.addEventListener('loadedmetadata', update);
+  audio.addEventListener('timeupdate', update);
+  audio.addEventListener('play', () => ico.innerHTML = PAUSE);
+  audio.addEventListener('pause', () => ico.innerHTML = PLAY);
+  audio.addEventListener('ended', () => { audio.currentTime = 0; ico.innerHTML = PLAY; update(); });
+
+  pad.ensure = () => { if (!pad.gain) pad.gain = routeAudio(audio, rec.volume / 100).gain; };
+  pad.start = () => {
+    pad.ensure();
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  };
+  pad.toggle = () => {
+    pad.ensure();
+    getCtx();
+    if (spamOn()) {
+      spawnClone(pad);
+      el.classList.remove('hit');
+      void el.offsetWidth;
+      el.classList.add('hit');
+      return;
+    }
+    if (audio.paused) audio.play(); else audio.pause();
+  };
+
+  el.addEventListener('click', e => { if (!e.target.closest('.del')) pad.toggle(); });
+  el.addEventListener('keydown', e => {
+    if (e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pad.toggle(); }
+  });
+  el.addEventListener('contextmenu', e => { e.preventDefault(); openPanel(pad); });
+  el.querySelector('.del').addEventListener('click', e => { e.stopPropagation(); removePad(pad); });
+
+  pad.refresh();
+  grid.appendChild(el);
+  pads.set(rec.id, pad);
+  refreshEmpty();
+}
+
+async function destroyPad(pad) {
+  pad.audio.pause();
+  await dbDel(pad.rec.id);
+  URL.revokeObjectURL(pad.url);
+  pads.delete(pad.rec.id);
+  pad.el.remove();
+  refreshEmpty();
+}
+
+async function removePad(pad) {
+  if (!confirm('¿eliminar "' + (pad.rec.label || pad.rec.name) + '"?')) return false;
+  await destroyPad(pad);
+  return true;
+}
+
+/* ---------- panel de opciones ---------- */
+const $ = id => document.getElementById(id);
+const overlay = $('overlay');
+let cur = null;     // pad que se está editando
+let draft = null;   // cambios sin guardar
+let listening = false;
+
+function renderDraft() {
+  $('pName').value = draft.label;
+  $('pVol').value = draft.volume;
+  $('pVolOut').textContent = draft.volume + '%';
+  $('pColor').value = draft.color;
+  $('pHex').value = draft.color.toUpperCase();
+  $('pSwatch').style.background = draft.color;
+  $('keyBtn').textContent = draft.hotkey ? draft.hotkey.label : '<ninguna>';
+  $('keyBtn').classList.remove('listening');
+  $('keyHint').textContent = 'clic y presiona una tecla (Esc cancela)';
+  listening = false;
+}
+
+function openPanel(pad) {
+  cur = pad;
+  draft = { label: pad.rec.label, volume: pad.rec.volume, color: pad.rec.color || settings.color, hotkey: pad.rec.hotkey };
+  $('pFile').textContent = "'" + pad.rec.name + "'";
+  $('pName').placeholder = pad.rec.name;
+  renderDraft();
+  overlay.classList.add('open');
+  $('pName').focus();
+  $('pName').select();
+}
+
+function closePanel() {
+  overlay.classList.remove('open');
+  listening = false;
+  cur = null;
+  draft = null;
+}
+
+function setColor(c) {
+  draft.color = c;
+  $('pColor').value = c;
+  $('pHex').value = c.toUpperCase();
+  $('pSwatch').style.background = c;
+}
+
+PRESETS.forEach(c => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.style.background = c; b.title = c;
+  b.addEventListener('click', () => setColor(c));
+  $('pPresets').appendChild(b);
+});
+
+$('pName').addEventListener('input', e => draft.label = e.target.value);
+$('pVol').addEventListener('input', e => {
+  draft.volume = +e.target.value;
+  $('pVolOut').textContent = draft.volume + '%';
+});
+$('pColor').addEventListener('input', e => setColor(e.target.value));
+$('pHex').addEventListener('input', e => {
+  let v = e.target.value.trim();
+  if (v && v[0] !== '#') v = '#' + v;
+  if (isHex(v)) setColor(v.toLowerCase());
+});
+$('pHex').addEventListener('blur', () => { $('pHex').value = draft.color.toUpperCase(); });
+
+$('keyBtn').addEventListener('click', () => {
+  listening = true;
+  $('keyBtn').textContent = 'presiona una tecla...';
+  $('keyBtn').classList.add('listening');
+  $('keyHint').textContent = 'Esc cancela · Backspace la quita';
+});
+$('keyClear').addEventListener('click', () => { draft.hotkey = null; renderDraft(); });
+
+$('pTest').addEventListener('click', () => {
+  const tmp = new Audio(cur.url);
+  const r = routeAudio(tmp, draft.volume / 100);
+  clones.add(tmp);
+  const done = () => { clones.delete(tmp); try { r.src.disconnect(); r.gain.disconnect(); } catch (e) {} };
+  tmp.addEventListener('ended', done);
+  tmp.addEventListener('pause', done);
+  tmp.play();
+});
+
+$('pReset').addEventListener('click', () => {
+  draft = { label: '', volume: 100, color: settings.color, hotkey: null };
+  renderDraft();
+});
+
+$('pDelete').addEventListener('click', async () => {
+  if (await removePad(cur)) closePanel();
+});
+
+$('pCancel').addEventListener('click', closePanel);
+overlay.addEventListener('mousedown', e => { if (e.target === overlay) closePanel(); });
+
+async function savePanel() {
+  const rec = cur.rec;
+  rec.label = draft.label.trim();
+  rec.volume = draft.volume;
+  rec.color = draft.color.toLowerCase() === settings.color.toLowerCase() ? null : draft.color;
+  rec.hotkey = draft.hotkey;
+  // si otra tecla igual ya estaba en otro sonido, se la quito
+  if (rec.hotkey) {
+    for (const p of pads.values()) {
+      if (p !== cur && p.rec.hotkey && p.rec.hotkey.code === rec.hotkey.code) {
+        p.rec.hotkey = null;
+        await dbPut(p.rec);
+        p.refresh();
+      }
+    }
+  }
+  await dbPut(rec);
+  cur.refresh();
+  applyFilter();
+  closePanel();
+}
+$('pSave').addEventListener('click', savePanel);
+
+document.addEventListener('keydown', e => {
+  const open = overlay.classList.contains('open');
+
+  if ($('importOverlay').classList.contains('open')) {
+    if (e.key === 'Escape') closeImport();
+    return;
+  }
+  if ($('settingsOverlay').classList.contains('open')) {
+    if (e.key === 'Escape') closeSettings();
+    return;
+  }
+
+  if (open && listening) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') { renderDraft(); return; }
+    if (e.key === 'Backspace' || e.key === 'Delete') { draft.hotkey = null; renderDraft(); return; }
+    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Tab'].includes(e.key)) return;
+    const label = e.key === ' ' ? 'Espacio' : (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+    draft.hotkey = { code: e.code, label };
+    renderDraft();
+    return;
+  }
+
+  if (open) {
+    if (e.key === 'Escape') closePanel();
+    else if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text') savePanel();
+    return;
+  }
+
+  // teclas de acceso rápido
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+  for (const p of pads.values()) {
+    if (p.rec.hotkey && p.rec.hotkey.code === e.code) {
+      e.preventDefault();
+      p.toggle();
+      break;
+    }
+  }
+}, true);
+
+/* ---------- eventos generales ---------- */
+$('addBtn').addEventListener('click', () => $('fileInput').click());
+$('fileInput').addEventListener('change', async e => {
+  for (const f of e.target.files) {
+    const rec = { name: f.name, blob: f, label: '', volume: 100, color: null, hotkey: null };
+    rec.id = await dbAdd(rec);
+    createPad(rec);
+  }
+  e.target.value = '';
+});
+$('stopAll').addEventListener('click', () => {
+  pads.forEach(p => p.audio.pause());
+  [...clones].forEach(c => c.pause());
+  clones.clear();
+});
+
+/* ---------- aviso (toast) ---------- */
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+/* ---------- buscador (eventos) ---------- */
+$('search').addEventListener('input', applyFilter);
+$('search').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.target.value = ''; applyFilter(); e.target.blur(); }
+});
+
+/* ---------- salida de audio ---------- */
+let savedSink = null;
+try { savedSink = JSON.parse(localStorage.getItem('sb_sink')); } catch (e) {}
+const sinkOK = typeof AudioContext !== 'undefined' && 'setSinkId' in AudioContext.prototype;
+function saveSink() {
+  try {
+    if (savedSink) localStorage.setItem('sb_sink', JSON.stringify(savedSink));
+    else localStorage.removeItem('sb_sink');
+  } catch (e) {}
+}
+
+async function loadDevices() {
+  const sel = $('sink');
+  sel.innerHTML = '';
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; sel.appendChild(o); };
+  if (!sinkOK) { add('', 'Salida: no disponible en este navegador'); sel.disabled = true; return; }
+  add('', 'Salida: predeterminada');
+  let list = [];
+  try {
+    list = (await navigator.mediaDevices.enumerateDevices())
+      .filter(d => d.kind === 'audiooutput' && d.deviceId !== 'default' && d.deviceId !== 'communications');
+  } catch (e) {}
+  let n = 0;
+  list.forEach(d => add(d.deviceId, 'Salida: ' + (d.label || ('dispositivo ' + (++n)))));
+  if (savedSink && !list.some(d => d.deviceId === savedSink.id)) add(savedSink.id, 'Salida: ' + savedSink.label);
+  if (navigator.mediaDevices && navigator.mediaDevices.selectAudioOutput) add('__pick', 'Elegir otro dispositivo…');
+  const want = savedSink ? savedSink.id : '';
+  sel.value = want;
+  if (sel.value !== want) sel.value = '';
+}
+
+$('sink').addEventListener('change', async e => {
+  const sel = e.target;
+  let id = sel.value, label = '';
+  if (id === '__pick') {
+    try {
+      const d = await navigator.mediaDevices.selectAudioOutput();
+      id = d.deviceId;
+      label = d.label || 'dispositivo elegido';
+    } catch (err) { loadDevices(); return; }
+  } else {
+    label = sel.options[sel.selectedIndex].text.replace(/^Salida: /, '');
+  }
+  try {
+    getCtx();
+    await ctx.setSinkId(id);
+    savedSink = id ? { id, label } : null;
+    saveSink();
+    toast(id ? 'salida: ' + label : 'salida: predeterminada');
+  } catch (err) {
+    toast("no pude usar ese dispositivo, prueba con 'Elegir otro dispositivo…'");
+  }
+  loadDevices();
+});
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+  navigator.mediaDevices.addEventListener('devicechange', loadDevices);
+}
+
+/* ---------- exportar / importar ---------- */
+const blobToDataURL = b => new Promise((res, rej) => {
+  const r = new FileReader();
+  r.onload = () => res(r.result);
+  r.onerror = () => rej(r.error);
+  r.readAsDataURL(b);
+});
+
+$('exportBtn').addEventListener('click', async () => {
+  if (!pads.size) { toast('no hay sonidos para exportar'); return; }
+  toast('preparando exportación...');
+  try {
+    const sounds = [];
+    for (const p of pads.values()) {
+      const r = p.rec;
+      sounds.push({
+        name: r.name, label: r.label, volume: r.volume, color: r.color, hotkey: r.hotkey,
+        data: await blobToDataURL(r.blob)
+      });
+    }
+    const json = JSON.stringify({ app: 'birdlope-soundboard', version: 1, exported: new Date().toISOString(), sounds });
+    const url = URL.createObjectURL(new Blob([json], { type: 'application/json' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'soundboard-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    toast('exportados ' + sounds.length + ' sonidos');
+  } catch (err) {
+    toast('algo falló al exportar');
+  }
+});
+
+let pendingImport = null;
+const closeImport = () => { $('importOverlay').classList.remove('open'); pendingImport = null; };
+
+$('importBtn').addEventListener('click', () => $('importInput').click());
+$('importInput').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!data || data.app !== 'birdlope-soundboard' || !Array.isArray(data.sounds)) throw new Error('formato');
+    const list = data.sounds.filter(s => s && typeof s.data === 'string');
+    if (!list.length) { toast('ese archivo no tiene sonidos'); return; }
+    pendingImport = list;
+    if (!pads.size) { doImport(false); return; }
+    $('impInfo').textContent = list.length + ' sonidos en "' + file.name + '". ¿qué hago con los que ya tienes?';
+    $('importOverlay').classList.add('open');
+  } catch (err) {
+    toast('ese archivo no es una exportación válida');
+  }
+});
+
+async function doImport(replace) {
+  const list = pendingImport;
+  closeImport();
+  if (!list) return;
+  toast('importando...');
+  if (replace) for (const p of [...pads.values()]) await destroyPad(p);
+  const used = new Set([...pads.values()].map(p => p.rec.hotkey && p.rec.hotkey.code).filter(Boolean));
+  let added = 0, dropped = 0;
+  for (const s of list) {
+    try {
+      const blob = await (await fetch(s.data)).blob();
+      let hk = s.hotkey && s.hotkey.code ? { code: String(s.hotkey.code), label: String(s.hotkey.label || s.hotkey.code) } : null;
+      if (hk && used.has(hk.code)) { hk = null; dropped++; }
+      else if (hk) used.add(hk.code);
+      const vol = Number.isFinite(+s.volume) ? Math.min(200, Math.max(0, +s.volume)) : 100;
+      const rec = {
+        name: String(s.name || 'sonido'), blob, label: String(s.label || ''),
+        volume: vol, color: isHex(s.color) ? s.color : null, hotkey: hk
+      };
+      rec.id = await dbAdd(rec);
+      createPad(rec);
+      added++;
+    } catch (err) {}
+  }
+  toast('importados ' + added + ' sonidos' + (dropped ? ' (' + dropped + ' teclas repetidas quitadas)' : ''));
+}
+$('impAdd').addEventListener('click', () => doImport(false));
+$('impReplace').addEventListener('click', () => doImport(true));
+$('impCancel').addEventListener('click', closeImport);
+$('importOverlay').addEventListener('mousedown', e => { if (e.target.id === 'importOverlay') closeImport(); });
+
+/* ---------- reproducir todos ---------- */
+$('playAllBtn').addEventListener('click', () => {
+  if (!pads.size) { toast('no hay sonidos para reproducir'); return; }
+  getCtx();
+  pads.forEach(p => p.start());
+});
+
+/* ---------- ajustes generales ---------- */
+const SETTINGS_DEFAULT = { master: 100, color: DEFAULT_COLOR };
+let settings = { ...SETTINGS_DEFAULT };
+try {
+  const s = JSON.parse(localStorage.getItem('sb_settings'));
+  if (s) {
+    if (Number.isFinite(+s.master)) settings.master = Math.min(200, Math.max(0, +s.master));
+    if (isHex(s.color)) settings.color = s.color.toLowerCase();
+  }
+} catch (e) {}
+
+function applySettings() {
+  try { localStorage.setItem('sb_settings', JSON.stringify(settings)); } catch (e) {}
+  if (master) master.gain.value = settings.master / 100;
+  pads.forEach(p => p.refresh());
+}
+function renderSettings() {
+  $('sVol').value = settings.master;
+  $('sVolOut').textContent = settings.master + '%';
+  $('sColor').value = settings.color;
+  $('sHex').value = settings.color.toUpperCase();
+  $('sSwatch').style.background = settings.color;
+}
+function setDefaultColor(c) {
+  settings.color = c.toLowerCase();
+  $('sColor').value = settings.color;
+  $('sHex').value = settings.color.toUpperCase();
+  $('sSwatch').style.background = settings.color;
+  applySettings();
+}
+const closeSettings = () => $('settingsOverlay').classList.remove('open');
+
+PRESETS.forEach(c => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.style.background = c; b.title = c;
+  b.addEventListener('click', () => setDefaultColor(c));
+  $('sPresets').appendChild(b);
+});
+
+$('settingsBtn').addEventListener('click', () => {
+  renderSettings();
+  $('settingsOverlay').classList.add('open');
+});
+$('sClose').addEventListener('click', closeSettings);
+$('settingsOverlay').addEventListener('mousedown', e => { if (e.target.id === 'settingsOverlay') closeSettings(); });
+
+$('sVol').addEventListener('input', e => {
+  settings.master = +e.target.value;
+  $('sVolOut').textContent = settings.master + '%';
+  applySettings();
+});
+$('sColor').addEventListener('input', e => setDefaultColor(e.target.value));
+$('sHex').addEventListener('input', e => {
+  let v = e.target.value.trim();
+  if (v && v[0] !== '#') v = '#' + v;
+  if (isHex(v)) setDefaultColor(v);
+});
+$('sHex').addEventListener('blur', () => { $('sHex').value = settings.color.toUpperCase(); });
+
+$('sReset').addEventListener('click', () => {
+  settings = { ...SETTINGS_DEFAULT };
+  applySettings();
+  renderSettings();
+  toast('ajustes generales restablecidos');
+});
+
+$('sDeleteAll').addEventListener('click', async () => {
+  if (!pads.size) { toast('no hay sonidos que eliminar'); return; }
+  if (!confirm('¿eliminar los ' + pads.size + ' sonidos? no se puede deshacer (te recomiendo exportar antes)')) return;
+  const n = pads.size;
+  for (const p of [...pads.values()]) await destroyPad(p);
+  toast('eliminados ' + n + ' sonidos');
+});
+
+/* ---------- inicio ---------- */
+(async () => {
+  await openDB();
+  const all = await dbAll();
+  all.forEach(createPad);
+  refreshEmpty();
+  loadDevices();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+})();
+</script>
+</body>
+</html>
